@@ -9,7 +9,13 @@ games in progress on online platforms.
 **[Download for Windows](https://github.com/Savigawd/Chessfuly/releases/latest)** ·
 [Project page](https://savigawd.com/chessfuly) · Windows 10 / 11, x64 · Free & open source
 
-![Live analysis with engine arrows](docs/screenshots/02-live-analysis-arrows.jpg)
+![Live analysis of Kasparov–Topalov, 1999, with engine arrows matched to their lines](docs/screenshots/analysis.png)
+
+| Game review | Games library |
+| --- | --- |
+| ![Game review with accuracy, move badges and an explanation of 24…cxd4](docs/screenshots/review.png) | ![Library showing the Game of the Century at 17…Be6](docs/screenshots/library.png) |
+| **Position editor** | **Appearance settings** |
+| ![Position editor with live validation and FEN](docs/screenshots/editor.png) | ![Board themes, piece sets and arrow colours with a live preview](docs/screenshots/settings.png) |
 
 ## Features
 
