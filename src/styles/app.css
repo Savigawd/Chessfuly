@@ -1256,13 +1256,35 @@ input[type="range"],
   height: 2px;
   background: var(--signal);
 }
+.engine-panel {
+  container-type: inline-size;
+}
 .engine-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   height: 48px;
-  padding: 0 10px 0 12px;
+  padding: 0 8px 0 10px;
   flex: none;
+}
+.engine-head .segmented button {
+  padding: 0 8px;
+}
+/* The inspector can be dragged down to 340px: drop the "Lines" label first (the stepper keeps
+   its tooltip), then let the controls wrap onto a second row rather than overflow. */
+@container (max-width: 415px) {
+  .engine-head > .muted.small {
+    display: none;
+  }
+}
+@container (max-width: 380px) {
+  .engine-head {
+    height: auto;
+    min-height: 48px;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding-block: 9px;
+  }
 }
 .engine-status {
   display: flex;

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Engine panel header:** at the default 420px panel width, the Lines control overflowed
+  the panel by about 10px, cutting off its "+" button. The header is now slightly tighter.
+  Below 415px it hides the "Lines" label, which the control keeps as a tooltip, and below
+  380px it wraps onto two rows. Checked at 340 (the minimum), 380, 400, 420 and 900px.
+
 ## 0.2.0: Chessfuly (2026-12-30)
 
 The app is now **Chessfuly**. This release brings a new interface, a games library, a
