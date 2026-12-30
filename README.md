@@ -20,7 +20,7 @@ games in progress on online platforms.
 ## Features
 
 - **Analysis**:
-  - Stockfish 19 with up to five lines and depth presets.
+  - Stockfish 19 with up to eight lines (three with the Quick preset) and depth presets.
   - Engine arrows matched by colour to their lines.
   - An evaluation bar and graph, and win/draw/loss estimates.
   - Variations, comments, drawn arrows and circles, with undo and redo.
