@@ -1,0 +1,17 @@
+# Dependencies and build output
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Stockfish binary (~98 MB): run `npm run fetch:stockfish` to download and verify it.
+# Its licence, AUTHORS file and source archive are kept in the repository.
+src-tauri/resources/engines/stockfish/stockfish.exe
+src-tauri/resources/engines/stockfish/stockfish
+
+# Local tooling and OS files
+.claude/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,42 @@
+[package]
+name = "chessfuly"
+version = "0.2.0"
+description = "Chessfuly — a modern chess analysis workstation"
+authors = ["Savigawd"]
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Savigawd/Chessfuly"
+homepage = "https://savigawd.com/chessfuly"
+edition = "2021"
+rust-version = "1.80"
+
+[lib]
+name = "chessfuly_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.44", features = ["bundled"] }
+parking_lot = "0.13"
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+sha1_smol = "1"
+tauri-plugin-opener = "2"
+# HTTPS client for the Lichess / Chess.com public APIs (rustls, gzip).
+ureq = { version = "2", features = ["json"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "unwind"
+strip = true
+
+# Optimise dependencies (SQLite, serde, ...) in dev builds too, so the dev app's
+# database and import speed is representative. Our own crate stays debuggable.
+[profile.dev.package."*"]
+opt-level = 2

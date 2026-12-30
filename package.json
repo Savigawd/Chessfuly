@@ -1,0 +1,40 @@
+{
+  "name": "chessfuly",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Chessfuly — a modern chess analysis workstation by Savigawd",
+  "author": "Savigawd <https://savigawd.com>",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://savigawd.com/chessfuly",
+  "repository": { "type": "git", "url": "https://github.com/Savigawd/Chessfuly.git" },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "tauri": "tauri",
+    "fetch:stockfish": "node scripts/fetch-stockfish.mjs",
+    "app:dev": "tauri dev",
+    "release": "tauri build --no-bundle && node scripts/copy-resources.mjs",
+    "installer": "tauri build --bundles nsis"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
