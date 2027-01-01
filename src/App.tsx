@@ -10,6 +10,7 @@ import { HomeView } from "./ui/HomeView";
 import { EnginesView } from "./ui/EnginesView";
 import { SettingsView } from "./ui/SettingsView";
 import { DialogHost } from "./ui/Dialogs";
+import { SvgDefs } from "./ui/ClassIcon";
 import { openPgnText } from "./actions";
 import { warmSounds } from "./sound";
 
@@ -76,6 +77,7 @@ export function App() {
       </main>
       {dragging && <div className="drop-overlay">Drop PGN or FEN to open</div>}
       <PgnBrowser />
+      <SvgDefs />
       <DialogHost />
       <Toasts />
     </div>

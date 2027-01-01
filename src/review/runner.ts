@@ -60,9 +60,11 @@ interface ReviewStore {
   reviews: Record<string, StoredReview>;
   error?: string;
   retry: RetryState | null;
+  /** Bumped when saved reviews change, so views reading them from storage redraw. */
+  version: number;
 }
 
-export const useReview = create<ReviewStore>(() => ({ running: null, reviews: {}, retry: null }));
+export const useReview = create<ReviewStore>(() => ({ running: null, reviews: {}, retry: null, version: 0 }));
 
 // ---------------------------------------------------------------------------
 // Single-search helper on the review engine
@@ -236,7 +238,7 @@ export function clearReview(tabId: string) {
   useReview.setState((s) => {
     const reviews = { ...s.reviews };
     delete reviews[tabId];
-    return { reviews, retry: s.retry?.tabId === tabId ? null : s.retry };
+    return { reviews, retry: s.retry?.tabId === tabId ? null : s.retry, version: s.version + 1 };
   });
 }
 
@@ -299,6 +301,7 @@ export function reviewFor(tab: Tab): { stored: StoredReview; stale: boolean; byN
 export function useTabReview(tab: Tab) {
   // Subscribe to review changes; recompute when the tab's game changes too.
   useReview((s) => s.reviews[tab.id]);
+  useReview((s) => s.version);
   return reviewFor(tab);
 }
 

@@ -199,7 +199,7 @@ function BoardImpl(props: BoardProps) {
   const onPointerDown = (e: React.PointerEvent) => {
     if (promo) return;
     // In 3D a standing piece covers squares behind it: a click on the piece means its own square.
-    const hit = is3d ? (e.target as HTMLElement).dataset?.sq : undefined;
+    const hit = is3d ? ((e.target as HTMLElement).closest?.("[data-sq]") as HTMLElement | null)?.dataset.sq : undefined;
     const sq = hit !== undefined ? Number(hit) : squareAt(e.clientX, e.clientY);
     if (sq === null) return;
     if (e.button === 2) {
@@ -314,6 +314,14 @@ function BoardImpl(props: BoardProps) {
 
       {settings.coordinates !== "off" && <Coordinates orientation={orientation} outside={settings.coordinates === "outside"} />}
 
+      {is3d && <div className="board-edge" aria-hidden="true" />}
+      {is3d &&
+        pieces.map((p) => {
+          if (drag?.started && drag.sq === p.sq) return null;
+          const { col, row } = toXY(p.sq);
+          return <div key={"s" + p.key} className="piece-shadow" style={{ transform: `translate(${col * 100}%, ${row * 100}%)` }} />;
+        })}
+
       {pieces.map((p) => {
         const isDragged = drag?.started && drag.sq === p.sq;
         let transform: string;
@@ -332,7 +340,10 @@ function BoardImpl(props: BoardProps) {
             data-sq={p.sq}
             className={"piece" + (isDragged ? " dragging" : "") + (promo && promo.from === p.sq ? " ghost" : "")}
             style={{ transform, backgroundImage: `url("${set.url(p.color, p.role)}")` }}
-          />
+          >
+            {/* Standing pieces overlap the squares behind them: only the body of the piece takes clicks. */}
+            {is3d && <i className="piece-hit" />}
+          </div>
         );
       })}
 
@@ -340,7 +351,7 @@ function BoardImpl(props: BoardProps) {
 
       {badges.map((b, i) => (
         <div key={"b" + i + b.cls} className="sq-badge-wrap" style={sqStyle(b.sq)}>
-          <span className="sq-badge" style={is3d ? { transform: `translateZ(1px)${standUp}` } : undefined}>
+          <span className="sq-badge" style={is3d ? { transform: `translateZ(${Math.round(squareSize * 0.8)}px)${standUp}` } : undefined /* float at head height, above standing pieces */}>
             <ClassIcon cls={b.cls} size={26} />
           </span>
         </div>
@@ -422,7 +433,13 @@ function Arrows({ shapes, toXY }: { shapes: DrawShape[]; toXY: (sq: number) => {
           tipInset: p.tipInset,
           offset: p.offset,
         });
-        return <path key={p.key} d={d} fill={s.color ?? BRUSH_COLORS[s.brush]} opacity={s.opacity ?? 0.82} />;
+        // Solid body, a light-to-dark sheen and a thin rim, lifted off the board by a shadow.
+        return (
+          <g key={p.key} opacity={s.opacity ?? 0.88} filter="url(#cf-arrow-shadow)">
+            <path d={d} fill={s.color ?? BRUSH_COLORS[s.brush]} />
+            <path d={d} fill="url(#cf-arrow-sheen)" stroke="rgba(0,0,0,0.28)" strokeWidth={0.022} strokeLinejoin="round" />
+          </g>
+        );
       })}
     </svg>
   );

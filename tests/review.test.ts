@@ -164,6 +164,33 @@ describe("reviewGame", () => {
     expect(r.moves[0].explanation[0]).toContain("gives up material");
   });
 
+  it("does not call an only move exceptional when the alternatives still win", () => {
+    // 1.Qg8+ mates, but 1.Nf7+ is also clearly winning: strong, not exceptional.
+    const fen = "r6k/6pp/7N/3Q4/8/8/6PP/6K1 w - - 0 1";
+    const { positions, moves } = line(fen, ["Qg8+"]);
+    const evals = [ev({ mate: 2, pv: ["d5g8", "a8g8", "h6f7"] }, { cp: 600, pv: ["h6f7", "h8g8"] }), ev({ mate: -1, pv: ["a8g8", "h6f7"] })];
+    expect(reviewGame(positions, moves, evals, table).moves[0].cls).toBe("best");
+  });
+
+  it("does not call a quiet move exceptional in an already decided position", () => {
+    // A quiet only move, but White is already completely winning.
+    const fen = "4k3/8/8/8/8/8/Q7/4K3 w - - 0 1";
+    const { positions, moves } = line(fen, ["Qb2"]);
+    const evals = [ev({ cp: 900, pv: ["a2b2"] }, { cp: 200, pv: ["a2a6"] }), ev({ cp: -900, pv: ["e8d7"] })];
+    expect(reviewGame(positions, moves, evals, table).moves[0].cls).toBe("best");
+  });
+
+  it("needs a deep enough search to call a move exceptional", () => {
+    const fen = "r6k/6pp/7N/3Q4/8/8/6PP/6K1 w - - 0 1";
+    const { positions, moves } = line(fen, ["Qg8+"]);
+    const shallow = { ...ev({ mate: 2, pv: ["d5g8", "a8g8", "h6f7"] }, { cp: 150, pv: ["h6f7", "h8g8"] }), depth: 9 };
+    expect(reviewGame(positions, moves, [shallow, ev({ mate: -1, pv: ["a8g8", "h6f7"] })], table).moves[0].cls).toBe("best");
+    // The search after the move counts too.
+    const shallowAfter = { ...ev({ mate: -1, pv: ["a8g8", "h6f7"] }), depth: 9 };
+    const deep = ev({ mate: 2, pv: ["d5g8", "a8g8", "h6f7"] }, { cp: 150, pv: ["h6f7", "h8g8"] });
+    expect(reviewGame(positions, moves, [deep, shallowAfter], table).moves[0].cls).toBe("best");
+  });
+
   it("does not call a plain recapture exceptional", () => {
     // 1.Bxc6 dxc6 — the recapture is forced in practice but obvious.
     const fen = "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1";

@@ -1,7 +1,7 @@
 {
   "name": "chessfuly",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Chessfuly — a modern chess analysis workstation by Savigawd",
   "author": "Savigawd <https://savigawd.com>",
   "license": "GPL-3.0-or-later",

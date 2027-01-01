@@ -67,12 +67,8 @@ export interface BoardView {
 
 export const BOARD_VIEWS: BoardView[] = [
   { id: "flat", name: "Top down", rx: 0, rz: 0, scale: 1, ty: 0 },
-  { id: "tilted", name: "Tilted", rx: 24, rz: 0, scale: 0.96, ty: 2 },
-  { id: "player", name: "Player's eye", rx: 40, rz: 0, scale: 0.93, ty: 4 },
-  { id: "low", name: "Low angle", rx: 54, rz: 0, scale: 0.9, ty: 6 },
-  { id: "corner-left", name: "Left corner", rx: 42, rz: -28, scale: 0.8, ty: 5 },
-  { id: "corner-right", name: "Right corner", rx: 42, rz: 28, scale: 0.8, ty: 5 },
-  { id: "isometric", name: "Isometric", rx: 55, rz: 45, scale: 0.72, ty: 4 },
+  { id: "bird", name: "Bird's eye", rx: 30, rz: 0, scale: 0.96, ty: -3 },
+  { id: "low", name: "Low angle", rx: 50, rz: 0, scale: 0.92, ty: -6 },
 ];
 
 export function boardView(id: string): BoardView {

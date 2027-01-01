@@ -2,9 +2,13 @@
 
     python scripts/make-icons.py
 
-Each size is drawn on its own (4x supersampled), so small icons get a thicker
-line instead of a blurred copy of the large one. The SVG master is docs/logo.svg.
+Each size is drawn on its own (4x supersampled), so small icons get a slightly
+thicker line instead of a blurred copy of the large one. icon.ico stores 16-64 px as
+classic 32-bit bitmaps (some Windows icon paths read nothing else) and 256 px as PNG. The SVG master is docs/logo.svg.
 """
+import io
+import struct
+
 from PIL import Image, ImageDraw
 
 TILE = (74, 53, 176)        # #4a35b0
@@ -41,7 +45,7 @@ def render(size: int, tile_margin: float = 0.0) -> Image.Image:
 
     # Crown: thicker line at small sizes so it stays readable.
     scale = side / 100 * 0.75
-    stroke_units = 7 if size >= 96 else 8.5 if size >= 48 else 11 if size >= 24 else 13
+    stroke_units = 7 if size >= 64 else 8 if size >= 40 else 9 if size >= 28 else 10 if size >= 20 else 11
     w = max(1, round(stroke_units * scale))
     cx = cy = S / 2
     pts = [(cx + x * scale, cy + y * scale) for x, y in POINTS]
@@ -58,6 +62,37 @@ def render(size: int, tile_margin: float = 0.0) -> Image.Image:
     return img.resize((size, size), Image.LANCZOS)
 
 
+def write_ico(path: str, frames: list[Image.Image]) -> None:
+    """ICO with BMP (DIB) entries below 256 px and a PNG entry at 256 px."""
+    blobs = []
+    for im in frames:
+        w, h = im.size
+        if w >= 256:
+            buf = io.BytesIO()
+            im.save(buf, "PNG")
+            blobs.append(buf.getvalue())
+            continue
+        rgba = im.convert("RGBA")
+        px = rgba.load()
+        xor = bytearray()
+        for y in range(h - 1, -1, -1):  # bottom-up rows, BGRA
+            for x in range(w):
+                r, g, b, a = px[x, y]
+                xor += bytes((b, g, r, a))
+        mask_row = ((w + 31) // 32) * 4
+        and_mask = bytes(mask_row * h)  # alpha channel carries transparency
+        header = struct.pack("<IiiHHIIiiII", 40, w, h * 2, 1, 32, 0, len(xor) + len(and_mask), 0, 0, 0, 0)
+        blobs.append(header + bytes(xor) + and_mask)
+    out = struct.pack("<HHH", 0, 1, len(frames))
+    offset = 6 + 16 * len(frames)
+    for im, blob in zip(frames, blobs):
+        w = im.size[0]
+        out += struct.pack("<BBBBHHII", 0 if w >= 256 else w, 0 if w >= 256 else w, 0, 0, 1, 32, len(blob), offset)
+        offset += len(blob)
+    with open(path, "wb") as f:
+        f.write(out + b"".join(blobs))
+
+
 def main() -> None:
     icons = "src-tauri/icons/"
     out = {
@@ -71,7 +106,7 @@ def main() -> None:
     render(1024).save(icons + "source/chessfuly-1024.png")
     sizes = [16, 24, 32, 48, 64, 256]
     frames = [render(s) for s in sizes]
-    frames[-1].save(icons + "icon.ico", sizes=[(s, s) for s in sizes], append_images=frames[:-1])
+    write_ico(icons + "icon.ico", frames)
     render(256).save("public/chessfuly.png")
     render(64).save("public/favicon.png")
     print("icons written")

@@ -36,6 +36,8 @@ export const THRESHOLDS = { best: 0.5, excellent: 2, good: 5, inaccuracy: 10, mi
 export const BORDERLINE_MARGIN = 1.5;
 /** Exceptional: the second-best line must be this much worse (win %). */
 export const ONLY_MOVE_GAP = 10;
+/** Shallower searches are too unreliable to call a move exceptional. */
+export const EXCEPTIONAL_MIN_DEPTH = 12;
 /** A mate this many moves slower than the fastest is no longer "best". */
 export const SLOW_MATE_MARGIN = 2;
 
@@ -369,9 +371,20 @@ export function reviewGame(positions: Position[], moves: MoveInput[], evals: Pos
       const prevMove = i > 0 ? positions[i - 1].parseUci(moves[i - 1].uci) : null;
       const obviousRecapture = !!prevMove && positions[i - 1].isCapture(prevMove) && prevMove.to === m.to;
       const quiet = !pos.isCapture(m) && !afterPos.inCheck();
-      const sacrifice = materialSwing(pos, top.pv, color, 6, 2).swing <= -2 || hangingPieces(afterPos, color).includes(m.to);
+      // A sacrifice must really cost material in the engine's own line, with the moved piece
+      // itself taken (immediately, or left en prise); a piece that only looks loose is not one.
+      const swing = materialSwing(pos, top.pv, color, 6, 2).swing;
+      const reply = top.pv[1] ? afterPos.parseUci(top.pv[1]) : null;
+      const pieceTaken = (!!reply && reply.to === m.to && afterPos.isCapture(reply)) || hangingPieces(afterPos, color).includes(m.to);
+      const sacrifice = swing <= -2 && pieceTaken;
+      const mating = top.mate != null && top.mate > 0;
       const evasion = pos.inCheck() && legal <= 3;
-      if (gap >= ONLY_MOVE_GAP && winAfter >= 30 && !obviousRecapture && !evasion && (sacrifice || (quiet && gap >= 15))) {
+      // Rare on purpose: the alternatives must really fail (not merely be a bit worse while
+      // still winning), and a quiet move only counts in a balanced fight with a big gap.
+      const secondWin = lineWin(evBefore.lines[1]);
+      const realOnly = gap >= ONLY_MOVE_GAP && secondWin <= 80 && winAfter >= 35 && Math.min(evBefore.depth, evAfter?.depth ?? evBefore.depth) >= EXCEPTIONAL_MIN_DEPTH && (winBefore <= 95 || mating);
+      const quietOnly = quiet && gap >= 25 && winBefore <= 85 && winAfter >= 45;
+      if (realOnly && !obviousRecapture && !evasion && (sacrifice || quietOnly)) {
         cls = "exceptional";
         explanation.push(
           sacrifice

@@ -5,6 +5,7 @@ import { Modal } from "./Dialogs";
 import { importParsedToDatabase, openParsed, usePgnBrowser } from "../actions";
 import { isDesktop } from "../backend";
 import { SocialLinks } from "./Socials";
+import { useSettings } from "../state/settings";
 
 const NAV: { id: Workspace; label: string; icon: string }[] = [
   { id: "analysis", label: "Analyze", icon: "board" },
@@ -14,25 +15,42 @@ const NAV: { id: Workspace; label: string; icon: string }[] = [
   { id: "engines", label: "Engines", icon: "engine" },
 ];
 
-/** Navigation rail: brand mark, workspaces, settings pinned at the bottom. */
+/** Side panel: brand, workspaces, settings, social links; collapses to icons. */
 export function Sidebar() {
   const workspace = useApp((s) => s.workspace);
   const setWorkspace = useApp((s) => s.setWorkspace);
+  const collapsed = useSettings((s) => s.sidebarCollapsed);
+  const setSettings = useSettings((s) => s.set);
   const item = (n: { id: Workspace; label: string; icon: string }) => (
-    <button key={n.id} className={"rail-item" + (workspace === n.id ? " on" : "")} onClick={() => setWorkspace(n.id)} aria-current={workspace === n.id ? "page" : undefined}>
+    <button
+      key={n.id}
+      className={"rail-item" + (workspace === n.id ? " on" : "")}
+      onClick={() => setWorkspace(n.id)}
+      aria-current={workspace === n.id ? "page" : undefined}
+      title={collapsed ? n.label : undefined}
+    >
       <Icon name={n.icon} size={20} />
-      <span>{n.label}</span>
+      <span className="rail-label">{n.label}</span>
     </button>
   );
   return (
-    <nav className="rail" aria-label="Workspaces">
+    <nav className={"rail" + (collapsed ? " collapsed" : "")} aria-label="Workspaces">
       <button className="rail-brand" title="Main menu" aria-label="Main menu" onClick={() => setWorkspace("home")}>
-        <img src="/chessfuly.png" alt="Chessfuly" width={36} height={36} />
+        <img src="/chessfuly.png" alt="" width={36} height={36} />
+        <span className="rail-word">Chessfuly</span>
       </button>
       <div className="rail-items">{NAV.map(item)}</div>
       <span className="spacer" />
-      <SocialLinks className="rail-socials" />
       {item({ id: "settings", label: "Settings", icon: "settings" })}
+      <div className="rail-foot">
+        <SocialLinks className="rail-socials" />
+        <a className="rail-by" href="https://savigawd.com" target="_blank" rel="noreferrer" title="savigawd.com">
+          by <b>Savigawd</b>
+        </a>
+        <button className="icon-btn rail-collapse" onClick={() => setSettings({ sidebarCollapsed: !collapsed })} title={collapsed ? "Expand side panel" : "Collapse side panel"} aria-label={collapsed ? "Expand side panel" : "Collapse side panel"} aria-expanded={!collapsed}>
+          <Icon name="sidebar" size={18} />
+        </button>
+      </div>
     </nav>
   );
 }

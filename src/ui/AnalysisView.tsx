@@ -378,7 +378,13 @@ function OpeningBar() {
   const positions = [];
   for (let n: typeof node | null = node; n; n = n.parent) positions.push(n.pos);
   const info = identifyOpening(positions.reverse());
-  if (!info) return null;
+  // Always rendered, so the move list below never jumps when an opening appears.
+  if (!info)
+    return (
+      <div className="opening-bar empty">
+        <span className="ob-name muted">{node.parent ? "No named opening" : "Starting position"}</span>
+      </div>
+    );
   return (
     <div className="opening-bar">
       <span className="op-eco mono">{info.eco}</span>

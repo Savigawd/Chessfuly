@@ -19,7 +19,8 @@ games in progress on online platforms.
 
 ## Features
 
-- **Main menu**: a game-style start screen with Analyze, Openings, Library and My Games.
+- **Main menu**: a game-style title screen with Analyze, Openings, Library and My Games,
+  and a side rail that collapses to icons.
 - **Analysis**:
   - Stockfish 19 with up to eight lines (three with the Quick preset) and depth presets.
   - Engine arrows matched by colour to their lines.
@@ -28,11 +29,12 @@ games in progress on online platforms.
   - Time spent on each move, from the game's clock comments.
 - **Game review**:
   - Accuracy and average centipawn loss for each side.
-  - Nine move classes with badges.
+  - Nine move classes with badges, in six badge shapes.
   - Plain explanations, critical moments, and "retry the mistake" practice.
   - See [docs/REVIEW.md](docs/REVIEW.md).
-- **Openings**: all 3,865 named lines of lichess-org/chess-openings in 141 families, with
-  search, a practice trainer, famous library games and live Lichess masters statistics.
+- **Openings**: all 3,865 named lines of lichess-org/chess-openings in 141 families,
+  browsed by first move and reply, with search, a practice trainer, famous library games
+  and live Lichess masters statistics.
 - **Library**: 34 verified historical games in seven collections, with search, player and
   opening filters. See [docs/LIBRARY.md](docs/LIBRARY.md).
 - **Databases** (SQLite):
@@ -48,11 +50,12 @@ games in progress on online platforms.
 - **Appearance**:
   - Light, dark and system themes, and four accents.
   - 30 board themes, 13 of them textured, plus a custom theme; 14 piece sets.
-  - Seven camera angles, from top-down to isometric, with standing pieces.
+  - Top-down, bird's-eye and low camera angles, with standing, shadowed pieces.
+  - Shaded 3D-style arrows.
   - Coordinate, legal-move, last-move, arrow, evaluation-bar and animation settings, with a
     live preview.
-- **Sound**: synthesised move, capture, check, castle and promotion sounds, in three sets,
-  with a volume control.
+- **Sound**: synthesised move, capture, check, castle and promotion sounds, in six sets
+  (Classic, Deep wood, Felt, Marble, Arcade, Minimal), with a volume control.
 
 ## Building
 

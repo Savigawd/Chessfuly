@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { useSettings, HOTKEY_LABELS, DEFAULT_HOTKEYS, DEFAULT_ALT_ARROWS, type Settings } from "../state/settings";
+import { useSettings, HOTKEY_LABELS, DEFAULT_HOTKEYS, DEFAULT_ALT_ARROWS, BADGE_SHAPES, type Settings } from "../state/settings";
 import { PIECE_SETS } from "./pieces";
 import { BOARD_THEMES, BOARD_VIEWS, CUSTOM_THEME_ID, boardTheme } from "./boardStyle";
 import { backend, isDesktop, type AppPaths } from "../backend";
 import { useEngine } from "../engine/analysis";
 import { comboFromEvent } from "../hotkeys";
-import { playSound, type SoundKind } from "../sound";
+import { playSound, SOUND_PACKS, type SoundKind } from "../sound";
 import { Position, isFenError, parseSquare, type Move } from "../chess/core";
 import type { Score } from "../engine/types";
 import { Board, type DrawShape } from "./Board";
@@ -355,6 +355,16 @@ export function SettingsView() {
           <Row label="Move classifications" hint="Labels in the move list and a badge on the board after a review.">
             <Toggle value={s.showClassifications} onChange={(v) => s.set({ showClassifications: v })} label="Move classifications" />
           </Row>
+          <Row label="Badge shape" hint="Outline of the classification badges on the board and in the move list.">
+            <div className="shape-chips" role="radiogroup" aria-label="Badge shape">
+              {BADGE_SHAPES.map((sh) => (
+                <button key={sh} role="radio" aria-checked={s.badgeShape === sh} className={"shape-chip" + (s.badgeShape === sh ? " on" : "")} onClick={() => s.set({ badgeShape: sh })} title={sh[0].toUpperCase() + sh.slice(1)}>
+                  <ClassIcon cls="exceptional" size={24} title={false} shape={sh} />
+                  <span>{sh[0].toUpperCase() + sh.slice(1)}</span>
+                </button>
+              ))}
+            </div>
+          </Row>
           <div className="class-legend">
             {CLASS_ORDER.map((c) => (
               <div key={c} className="class-legend-item">
@@ -377,15 +387,23 @@ export function SettingsView() {
             <input className="range" type="range" min={0} max={1} step={0.05} value={s.soundVolume} onChange={(e) => s.set({ soundVolume: +e.target.value })} onPointerUp={() => playSound("move", true)} aria-label="Volume" />
           </Row>
           <Row label="Sound set" hint="All sets are synthesised by Chessfuly; no recorded audio is used.">
-            <Segmented
-              label="Sound set"
-              value={s.soundPack}
-              onChange={(v) => {
-                s.set({ soundPack: v });
-                window.setTimeout(() => playSound("move", true), 0);
-              }}
-              options={[["wood", "Wood"], ["soft", "Felt"], ["crisp", "Crisp"]]}
-            />
+            <div className="shape-chips" role="radiogroup" aria-label="Sound set">
+              {SOUND_PACKS.map(([v, l]) => (
+                <button
+                  key={v}
+                  role="radio"
+                  aria-checked={s.soundPack === v}
+                  className={"shape-chip sound-chip" + (s.soundPack === v ? " on" : "")}
+                  onClick={() => {
+                    s.set({ soundPack: v });
+                    window.setTimeout(() => playSound("move", true), 0);
+                  }}
+                >
+                  <Icon name="volume" size={16} />
+                  <span>{l}</span>
+                </button>
+              ))}
+            </div>
           </Row>
           <div className="sound-try">
             {(

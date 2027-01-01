@@ -28,95 +28,176 @@ interface Hit {
   gain: number;
 }
 
+type Wave = "sine" | "square";
+
 interface Voice {
   hits: Hit[];
-  /** Sine partials for chimes (check / game end). */
-  bells?: { at: number; f: number; decay: number; amp: number }[];
+  /** Tonal partials for chimes (check, promotion, game end) and the arcade set. */
+  bells?: { at: number; f: number; decay: number; amp: number; wave?: Wave }[];
   length: number;
 }
 
-/** Board character per pack: frequency scale, decay scale, click brightness. */
-const PACKS: Record<SoundPack, { fs: number; ds: number; click: number; body: number }> = {
-  wood: { fs: 1, ds: 1, click: 1, body: 1 },
-  soft: { fs: 0.78, ds: 0.75, click: 0.45, body: 1.25 },
-  crisp: { fs: 1.28, ds: 0.8, click: 1.5, body: 0.75 },
-};
-
-function placeHit(at: number, pitch: number, gain: number, p: (typeof PACKS)[SoundPack]): Hit {
-  const f = pitch * p.fs;
-  return {
-    at,
-    gain,
-    // Wood resonances are inharmonic; the lowest is the "thock", the upper ones give it definition.
-    modes: [
-      { f: 150 * f, decay: 0.02 * p.ds, amp: 0.55 * p.body },
-      { f: 460 * f, decay: 0.022 * p.ds, amp: 1 },
-      { f: 1130 * f, decay: 0.013 * p.ds, amp: 0.5 },
-      { f: 1985 * f, decay: 0.009 * p.ds, amp: 0.3 },
-      { f: 3240 * f, decay: 0.005 * p.ds, amp: 0.18 },
-    ],
-    click: { hp: 2600 * p.click, amp: 0.55 * p.click, len: 0.004 },
-  };
+/**
+ * One material per sound set. `place` is a piece landing on the board, `strike` a piece
+ * knocking another (captures). Mode frequencies are inharmonic, as in real wood or stone.
+ */
+interface Material {
+  place: Mode[];
+  strike: Mode[];
+  click: { hp: number; amp: number; len: number };
+  /** Chime colour: a marimba-like mallet, a glassy ping, or a plain sine. */
+  chime: "mallet" | "glass" | "sine";
 }
 
-function strikeHit(at: number, gain: number, p: (typeof PACKS)[SoundPack]): Hit {
-  // Piece knocking piece: higher, shorter and brighter than landing on the board.
-  return {
-    at,
-    gain,
-    modes: [
-      { f: 820 * p.fs, decay: 0.014 * p.ds, amp: 0.8 },
-      { f: 1720 * p.fs, decay: 0.01 * p.ds, amp: 0.6 },
-      { f: 2980 * p.fs, decay: 0.006 * p.ds, amp: 0.4 },
-      { f: 4630 * p.fs, decay: 0.004 * p.ds, amp: 0.2 },
+const MATERIALS: Record<Exclude<SoundPack, "arcade">, Material> = {
+  // Short, bright, woody "tock": the default.
+  classic: {
+    place: [
+      { f: 260, decay: 0.018, amp: 0.35 },
+      { f: 760, decay: 0.02, amp: 1 },
+      { f: 1340, decay: 0.012, amp: 0.55 },
+      { f: 2380, decay: 0.007, amp: 0.32 },
+      { f: 3900, decay: 0.004, amp: 0.16 },
     ],
-    click: { hp: 3800 * p.click, amp: 0.8 * p.click, len: 0.003 },
-  };
+    strike: [
+      { f: 980, decay: 0.012, amp: 0.9 },
+      { f: 1870, decay: 0.009, amp: 0.6 },
+      { f: 3150, decay: 0.005, amp: 0.4 },
+      { f: 5200, decay: 0.003, amp: 0.2 },
+    ],
+    click: { hp: 3000, amp: 0.7, len: 0.003 },
+    chime: "mallet",
+  },
+  // A heavy club board: lower, rounder thud.
+  deep: {
+    place: [
+      { f: 150, decay: 0.02, amp: 0.55 },
+      { f: 460, decay: 0.022, amp: 1 },
+      { f: 1130, decay: 0.013, amp: 0.5 },
+      { f: 1985, decay: 0.009, amp: 0.3 },
+      { f: 3240, decay: 0.005, amp: 0.18 },
+    ],
+    strike: [
+      { f: 820, decay: 0.014, amp: 0.8 },
+      { f: 1720, decay: 0.01, amp: 0.6 },
+      { f: 2980, decay: 0.006, amp: 0.4 },
+      { f: 4630, decay: 0.004, amp: 0.2 },
+    ],
+    click: { hp: 2600, amp: 0.55, len: 0.004 },
+    chime: "mallet",
+  },
+  // Felt-bottomed pieces: muffled, almost no click.
+  felt: {
+    place: [
+      { f: 120, decay: 0.018, amp: 0.7 },
+      { f: 360, decay: 0.016, amp: 1 },
+      { f: 880, decay: 0.009, amp: 0.35 },
+      { f: 1550, decay: 0.006, amp: 0.15 },
+    ],
+    strike: [
+      { f: 640, decay: 0.011, amp: 0.8 },
+      { f: 1340, decay: 0.008, amp: 0.45 },
+      { f: 2320, decay: 0.005, amp: 0.2 },
+    ],
+    click: { hp: 1200, amp: 0.2, len: 0.004 },
+    chime: "sine",
+  },
+  // Stone on stone: a hard, glassy clack with a little ring.
+  marble: {
+    place: [
+      { f: 480, decay: 0.01, amp: 0.3 },
+      { f: 1450, decay: 0.03, amp: 1 },
+      { f: 2870, decay: 0.022, amp: 0.6 },
+      { f: 4410, decay: 0.014, amp: 0.4 },
+      { f: 6800, decay: 0.008, amp: 0.2 },
+    ],
+    strike: [
+      { f: 2230, decay: 0.022, amp: 0.9 },
+      { f: 3910, decay: 0.016, amp: 0.6 },
+      { f: 6020, decay: 0.01, amp: 0.35 },
+    ],
+    click: { hp: 5000, amp: 1, len: 0.002 },
+    chime: "glass",
+  },
+  // Quiet UI ticks for long study sessions.
+  minimal: {
+    place: [
+      { f: 880, decay: 0.012, amp: 1 },
+      { f: 1760, decay: 0.005, amp: 0.2 },
+    ],
+    strike: [
+      { f: 1175, decay: 0.012, amp: 1 },
+      { f: 2350, decay: 0.005, amp: 0.25 },
+    ],
+    click: { hp: 4000, amp: 0.08, len: 0.002 },
+    chime: "sine",
+  },
+};
+
+export const SOUND_PACKS: [SoundPack, string][] = [
+  ["classic", "Classic"],
+  ["deep", "Deep wood"],
+  ["felt", "Felt"],
+  ["marble", "Marble"],
+  ["arcade", "Arcade"],
+  ["minimal", "Minimal"],
+];
+
+const hit = (at: number, modes: Mode[], pitch: number, gain: number, click: Hit["click"]): Hit => ({
+  at,
+  gain,
+  modes: modes.map((m) => ({ ...m, f: m.f * pitch })),
+  click,
+});
+
+/** A chime note in the material's colour. */
+function chime(m: Material, at: number, f: number, decay: number, amp: number): NonNullable<Voice["bells"]> {
+  if (m.chime === "mallet") return [{ at, f, decay, amp }, { at, f: f * 3.93, decay: decay * 0.25, amp: amp * 0.3 }];
+  if (m.chime === "glass") return [{ at, f, decay, amp }, { at, f: f * 2.76, decay: decay * 0.5, amp: amp * 0.35 }];
+  return [{ at, f, decay, amp }];
+}
+
+/** 8-bit style blips: square waves with a fast decay. */
+function arcade(kind: SoundKind): Voice {
+  const sq = (at: number, f: number, decay = 0.05, amp = 0.2) => ({ at, f, decay, amp, wave: "square" as const });
+  switch (kind) {
+    case "move":
+      return { hits: [], bells: [sq(0, 660, 0.03)], length: 0.14 };
+    case "capture":
+      return { hits: [], bells: [sq(0, 990, 0.025), sq(0.04, 495, 0.04)], length: 0.2 };
+    case "castle":
+      return { hits: [], bells: [sq(0, 660, 0.03), sq(0.09, 784, 0.03)], length: 0.24 };
+    case "check":
+      return { hits: [], bells: [sq(0, 1320, 0.04), sq(0.07, 1320, 0.06)], length: 0.3 };
+    case "promote":
+      return { hits: [], bells: [sq(0, 523, 0.04), sq(0.06, 659, 0.04), sq(0.12, 784, 0.04), sq(0.18, 1047, 0.1)], length: 0.5 };
+    case "end":
+      return { hits: [], bells: [sq(0, 784, 0.08), sq(0.13, 659, 0.08), sq(0.26, 523, 0.25)], length: 1 };
+    case "error":
+      return { hits: [], bells: [sq(0, 165, 0.05, 0.15)], length: 0.14 };
+  }
 }
 
 export function voiceFor(kind: SoundKind, pack: SoundPack): Voice {
-  const p = PACKS[pack];
+  if (pack === "arcade") return arcade(kind);
+  const m = MATERIALS[pack] ?? MATERIALS.classic;
+  const place = (at: number, pitch: number, gain: number) => hit(at, m.place, pitch, gain, m.click);
   switch (kind) {
     case "move":
-      return { hits: [placeHit(0, 1, 0.9, p)], length: 0.16 };
+      return { hits: [place(0, 1, 0.9)], length: 0.16 };
     case "capture":
-      return { hits: [strikeHit(0, 0.75, p), placeHit(0.012, 1.08, 1, p)], length: 0.18 };
+      return { hits: [hit(0, m.strike, 1, 0.8, { ...m.click, amp: m.click.amp * 1.3 }), place(0.012, 1.06, 1)], length: 0.18 };
     case "castle":
-      return { hits: [placeHit(0, 1, 0.85, p), placeHit(0.105, 0.93, 0.8, p)], length: 0.28 };
+      return { hits: [place(0, 1, 0.85), place(0.105, 0.93, 0.8)], length: 0.28 };
     case "promote":
-      return {
-        hits: [placeHit(0, 1.05, 0.9, p)],
-        bells: [
-          { at: 0.03, f: 1046.5, decay: 0.12, amp: 0.12 },
-          { at: 0.1, f: 1568, decay: 0.16, amp: 0.1 },
-        ],
-        length: 0.5,
-      };
+      return { hits: [place(0, 1.05, 0.9)], bells: [...chime(m, 0.03, 1046.5, 0.12, 0.12), ...chime(m, 0.1, 1568, 0.16, 0.1)], length: 0.5 };
     case "check":
-      return {
-        hits: [placeHit(0, 1.04, 0.9, p)],
-        // A short, bright two-partial ping on top of the move: recognisable but not shrill.
-        bells: [
-          { at: 0.012, f: 1318.5, decay: 0.07, amp: 0.16 },
-          { at: 0.012, f: 1318.5 * 2.76, decay: 0.03, amp: 0.05 },
-        ],
-        length: 0.3,
-      };
+      // The move, then a short bright ping: recognisable but not shrill.
+      return { hits: [place(0, 1.04, 0.9)], bells: chime(m, 0.012, 1318.5, 0.08, 0.17), length: 0.3 };
     case "end":
-      return {
-        hits: [],
-        bells: [
-          { at: 0, f: 659.25, decay: 0.28, amp: 0.2 },
-          { at: 0.14, f: 987.77, decay: 0.38, amp: 0.18 },
-          { at: 0.14, f: 987.77 * 2.01, decay: 0.12, amp: 0.04 },
-        ],
-        length: 1.1,
-      };
+      return { hits: [], bells: [...chime(m, 0, 659.25, 0.28, 0.2), ...chime(m, 0.14, 987.77, 0.38, 0.18)], length: 1.1 };
     case "error":
-      return {
-        hits: [{ ...placeHit(0, 0.55, 0.55, p), click: { hp: 900, amp: 0.15, len: 0.004 } }],
-        length: 0.14,
-      };
+      return { hits: [{ ...place(0, 0.55, 0.55), click: { hp: 900, amp: 0.15, len: 0.004 } }], length: 0.14 };
   }
 }
 
@@ -175,11 +256,13 @@ export function renderSound(kind: SoundKind, pack: SoundPack, sampleRate: number
     const start = Math.round(b.at * sampleRate);
     const w = (2 * Math.PI * b.f) / sampleRate;
     const k = Math.exp(-1 / (b.decay * sampleRate));
-    const att = Math.round(0.004 * sampleRate);
+    const att = Math.round((b.wave === "square" ? 0.001 : 0.004) * sampleRate);
     let env = b.amp;
     for (let i = start; i < n; i++) {
       const j = i - start;
-      out[i] += env * Math.min(1, j / att) * Math.sin(w * j);
+      const x = Math.sin(w * j);
+      // Soft square (tanh-shaped) keeps the 8-bit colour without harsh aliasing.
+      out[i] += env * Math.min(1, j / att) * (b.wave === "square" ? Math.tanh(4 * x) : x);
       env *= k;
     }
   }

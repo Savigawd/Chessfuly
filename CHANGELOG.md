@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.4.0: New look, sounds and camera (2027-01-01)
+
+### Main menu and layout
+
+- New title screen: a glowing Chessfuly wordmark and logo over a neon board floor, with
+  piece silhouettes and a starfield. Replaces the turning showcase board.
+- The side rail now shows names next to icons and can be collapsed to icons only (button
+  at the bottom). It also carries a "by Savigawd" link to savigawd.com.
+- The desktop, Start menu and taskbar icons now match the in-app logo at every size. The
+  small icon sizes are stored as bitmaps that every part of Windows can read, and the
+  installer refreshes the Windows icon cache.
+
+### Openings
+
+- Browse by first move: 1.e4, 1.d4, 1.c4, 1.Nf3 or Other. Each family is then grouped by
+  Black's reply (1…e5, 1…c5, 1…e6 and so on).
+- The line now plays on a large board in the middle of the screen, with arrow-key
+  stepping. Variations and master games sit in a panel on the right.
+
+### Board
+
+- Camera angles are now **Top down**, **Bird's eye** and **Low angle**, redrawn with a
+  board edge, frame and piece shadows. Old angle choices move to the closest new one.
+- Standing pieces in the 3D views take clicks only on their own body, so pieces behind
+  them stay easy to pick up. Move badges float above the pieces instead of hiding
+  behind them.
+- Arrows are shaded, with a rim and a soft shadow, so they stand off the board.
+- Classification badges come in six shapes: hexagon, circle, square, rounded, diamond
+  and shield (Settings → Game review).
+- The opening name bar above the move list always keeps its place, so the list no longer
+  jumps when an opening is recognised.
+
+### Move classifications
+
+- **Exceptional** is now rare, as it should be. It needs a real sacrifice in Stockfish's own
+  line (the moved piece is taken) or a quiet only move in a balanced position, searched to
+  at least depth 12, and it is not given when the alternatives also win or the side is
+  already completely winning. Measured on Kasparov–Topalov 1999 (Standard review): 10
+  exceptional moves before, 3 after.
+- Fixed: **Clear** in the Review tab did nothing for a review restored after restarting
+  the app.
+
+### Sound
+
+- Six new sound sets, all synthesised by Chessfuly: **Classic** (a short, bright wooden
+  tock, the new default), **Deep wood**, **Felt**, **Marble**, **Arcade** and **Minimal**.
+
 ## 0.3.0: Main menu, Openings and 3D boards (2027-01-01)
 
 ### Main menu
