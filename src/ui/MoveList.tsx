@@ -6,15 +6,14 @@ import { useApp, useActiveTab } from "../state/store";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
 import { formatScore } from "../engine/types";
 import { promptText } from "./Dialogs";
-import { useTabReview } from "../review/runner";
+import { useMoveClasses } from "../review/runner";
+import { formatMoveTime, moveSeconds, parseTimeControl, type TimeControl } from "../chess/clock";
 import type { ReviewedMove } from "../review/classify";
 import { CLASS_META, ClassIcon } from "./ClassIcon";
 
-/** Review results by node id for the active tab (empty when not reviewed). */
-const ReviewCtx = createContext<Map<number, ReviewedMove>>(new Map());
-const EMPTY_REVIEW = new Map<number, ReviewedMove>();
-/** Classes worth a badge in the move list (the rest would be noise). */
-const BADGED = new Set(["exceptional", "inaccuracy", "mistake", "blunder"]);
+/** Move labels (review or live) and the time control, for the active tab. */
+const MoveCtx = createContext<{ classOf: (n: GameNode) => ReviewedMove | undefined; tc: TimeControl | null }>({ classOf: () => undefined, tc: null });
+const NO_CLASSES = () => undefined;
 
 const MOVE_NAGS = [1, 2, 3, 4, 5, 6];
 const POS_NAGS = [10, 13, 14, 15, 16, 17, 18, 19];
@@ -30,7 +29,9 @@ function Move({ node, current, onSelect, onMenu, showNumber, inline }: {
   const white = node.ply % 2 === 1;
   const no = Math.floor((node.ply - 1) / 2) + 1;
   const glyphs = node.nags.map(nagGlyph).join("");
-  const rev = useContext(ReviewCtx).get(node.id);
+  const { classOf, tc } = useContext(MoveCtx);
+  const rev = classOf(node);
+  const secs = moveSeconds(node, tc);
   const cls = "mv" + (node.id === current ? " current" : "") + (inline ? " inline" : "") + nagClass(node.nags);
   return (
     <span
@@ -47,11 +48,12 @@ function Move({ node, current, onSelect, onMenu, showNumber, inline }: {
       {inline && (showNumber || white) && <span className="mv-no">{white ? `${no}.` : `${no}…`}</span>}
       <span className="mv-san">{figurine(node.san)}</span>
       {glyphs && <span className="mv-nag">{glyphs}</span>}
-      {rev && BADGED.has(rev.cls) && (
+      {rev && (
         <span className={"mv-class c-" + rev.cls}>
           <ClassIcon cls={rev.cls} size={15} title={`${CLASS_META[rev.cls].label}${rev.borderline ? " (borderline)" : ""}: ${CLASS_META[rev.cls].tip}`} />
         </span>
       )}
+      {secs !== undefined && <span className="mv-time" title="Time spent on this move (from the game's clock)">{formatMoveTime(secs)}</span>}
     </span>
   );
 }
@@ -147,9 +149,9 @@ export function MoveList() {
   const goTo = useApp((s) => s.goTo);
   const mutate = useApp((s) => s.mutate);
   const [menu, setMenu] = useState<{ x: number; y: number; node: GameNode } | null>(null);
-  const review = useTabReview(tab);
+  const classes = useMoveClasses(tab);
   const showClasses = useSettings((s) => s.showClassifications);
-  const byNode = showClasses && review && !review.stale ? review.byNode : EMPTY_REVIEW;
+  const ctx = { classOf: showClasses ? classes : NO_CLASSES, tc: parseTimeControl(game.header("TimeControl")) };
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Keep the current move visible.
@@ -194,7 +196,7 @@ export function MoveList() {
   const outcome = game.outcome(game.mainlineEnd());
 
   return (
-    <ReviewCtx.Provider value={byNode}>
+    <MoveCtx.Provider value={ctx}>
     <div className="movelist" ref={scrollRef}>
       {rows.length === 0 ? (
         <div className="empty-hint">
@@ -214,7 +216,7 @@ export function MoveList() {
       ) : null}
       {menu && <MoveMenu game={game} node={menu.node} x={menu.x} y={menu.y} onClose={() => setMenu(null)} mutate={mutate} goTo={goTo} />}
     </div>
-    </ReviewCtx.Provider>
+    </MoveCtx.Provider>
   );
 }
 

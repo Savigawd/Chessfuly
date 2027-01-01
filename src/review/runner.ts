@@ -15,6 +15,7 @@ import { activeTab, useApp, type Tab } from "../state/store";
 import type { Game, GameNode } from "../chess/game";
 import type { Position } from "../chess/core";
 import { loadOpenings, openingsTable } from "../chess/openings";
+import { liveClass } from "./live";
 import { CLASS_INFO, lineWin, reviewGame, terminalEval, THRESHOLDS, type GameReview, type PositionEval, type ReviewedMove } from "./classify";
 
 export const REVIEW_ENGINE = "stockfish:review";
@@ -281,6 +282,8 @@ export function reviewFor(tab: Tab): { stored: StoredReview; stale: boolean; byN
   if (!stored) return null;
   const nodes = tab.game.mainline();
   const byNode = new Map<number, ReviewedMove>();
+  // Stale: the main line no longer matches the reviewed line. The moves that still
+  // match keep their labels (playing on after a review must not wipe them).
   let stale = nodes.length !== stored.line.length;
   for (let i = 0; i < Math.min(nodes.length, stored.line.length); i++) {
     if (nodes[i].uci !== stored.line[i]) {
@@ -297,6 +300,17 @@ export function useTabReview(tab: Tab) {
   // Subscribe to review changes; recompute when the tab's game changes too.
   useReview((s) => s.reviews[tab.id]);
   return reviewFor(tab);
+}
+
+/**
+ * Label for every move of a tab: the game review where it covers the move,
+ * otherwise a live label from the analysis cache (see review/live.ts).
+ */
+export function useMoveClasses(tab: Tab): (node: GameNode) => ReviewedMove | undefined {
+  const review = useTabReview(tab);
+  useEngine((s) => s.liveVersion);
+  const byNode = review?.byNode;
+  return (node) => byNode?.get(node.id) ?? liveClass(node);
 }
 
 // ---------------------------------------------------------------------------

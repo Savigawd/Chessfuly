@@ -34,6 +34,8 @@ export interface GameNode {
   nags: number[];
   shapes: Shape[];
   clock?: number;
+  /** Time spent on the move in seconds, when the PGN records it ([%emt]). */
+  emt?: number;
   eval?: StoredEval;
 }
 
@@ -310,6 +312,7 @@ export class Game {
         text: n.comment,
         shapes: n.shapes,
         clock: o.clocks ? n.clock : undefined,
+        emt: o.clocks ? n.emt : undefined,
         evalCp: o.evals ? n.eval?.cp : undefined,
         evalMate: o.evals ? n.eval?.mate : undefined,
         evalDepth: o.evals ? n.eval?.depth : undefined,
@@ -380,6 +383,7 @@ function applyComment(node: GameNode, comments: string[]) {
     if (d.text) texts.push(d.text);
     node.shapes.push(...d.shapes);
     if (d.clock !== undefined) node.clock = d.clock;
+    if (d.emt !== undefined) node.emt = d.emt;
     if (d.evalCp !== undefined || d.evalMate !== undefined) node.eval = { cp: d.evalCp, mate: d.evalMate, depth: d.evalDepth };
   }
   node.comment = [node.comment, ...texts].filter(Boolean).join(" ");

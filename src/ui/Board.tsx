@@ -3,7 +3,8 @@ import type { Color, Move, Role } from "../chess/core";
 import { Position, fileOf, rankOf, FILES } from "../chess/core";
 import type { Brush } from "../chess/pgn";
 import { pieceSet } from "./pieces";
-import { boardStyle } from "./boardStyle";
+import { boardStyle, boardView } from "./boardStyle";
+import { quadToSquare, type Pt } from "./projection";
 import { arrowPath, isKnightJump, layoutArrows } from "./arrows";
 import { ClassIcon } from "./ClassIcon";
 import type { MoveClass } from "../review/classify";
@@ -34,6 +35,8 @@ export interface BoardProps {
   badges?: { sq: number; cls: MoveClass }[];
   /** Highlight squares (e.g. hints). */
   marks?: { sq: number; color: string }[];
+  /** Always draw top-down, whatever the camera angle setting (e.g. the position editor). */
+  flat?: boolean;
 }
 
 interface PieceItem {
@@ -90,10 +93,23 @@ function useStablePieces(pos: Position): PieceItem[] {
 }
 
 function BoardImpl(props: BoardProps) {
-  const { pos, orientation, lastMove, movable, onMove, shapes = [], autoShapes = [], onShapesChange, badges = [], marks = [] } = props;
+  const { pos, orientation, lastMove, movable, onMove, shapes = [], autoShapes = [], onShapesChange, badges = [], marks = [], flat } = props;
   const settings = useSettings();
   const set = pieceSet(settings.pieceSet);
   const ref = useRef<HTMLDivElement>(null);
+  const corners = useRef<(HTMLSpanElement | null)[]>([]);
+  const view = boardView(flat ? "flat" : settings.boardView);
+  const is3d = view.rx !== 0;
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setWidth(el.offsetWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // Pieces and badges are turned back by the camera angles so they stand up and face the viewer.
+  const standUp = is3d ? ` rotateZ(${-view.rz}deg) rotateX(${-view.rx}deg)` : "";
   const [selected, setSelected] = useState<number | null>(null);
   const [drag, setDrag] = useState<{ sq: number; x: number; y: number; started: boolean; wasSelected: boolean } | null>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -117,17 +133,34 @@ function BoardImpl(props: BoardProps) {
     [orientation],
   );
 
-  const squareAt = useCallback(
-    (clientX: number, clientY: number): number | null => {
+  /** Pointer position in board units (0..1 across, 0..1 down), through the camera projection. */
+  const toBoard = useCallback(
+    (clientX: number, clientY: number): Pt | null => {
       const el = ref.current;
       if (!el) return null;
-      const rect = el.getBoundingClientRect();
-      const col = Math.floor(((clientX - rect.left) / rect.width) * 8);
-      const row = Math.floor(((clientY - rect.top) / rect.height) * 8);
+      if (!is3d) {
+        const rect = el.getBoundingClientRect();
+        return { x: (clientX - rect.left) / rect.width, y: (clientY - rect.top) / rect.height };
+      }
+      const q = corners.current.map((c) => {
+        const r = c!.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }) as [Pt, Pt, Pt, Pt];
+      return quadToSquare(q, { x: clientX, y: clientY });
+    },
+    [is3d],
+  );
+
+  const squareAt = useCallback(
+    (clientX: number, clientY: number): number | null => {
+      const p = toBoard(clientX, clientY);
+      if (!p) return null;
+      const col = Math.floor(p.x * 8);
+      const row = Math.floor(p.y * 8);
       if (col < 0 || col > 7 || row < 0 || row > 7) return null;
       return orientation === "w" ? (7 - row) * 8 + col : row * 8 + (7 - col);
     },
-    [orientation],
+    [orientation, toBoard],
   );
 
   const canMove = (sq: number) => {
@@ -165,7 +198,9 @@ function BoardImpl(props: BoardProps) {
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (promo) return;
-    const sq = squareAt(e.clientX, e.clientY);
+    // In 3D a standing piece covers squares behind it: a click on the piece means its own square.
+    const hit = is3d ? (e.target as HTMLElement).dataset?.sq : undefined;
+    const sq = hit !== undefined ? Number(hit) : squareAt(e.clientX, e.clientY);
     if (sq === null) return;
     if (e.button === 2) {
       const brush: Brush = e.shiftKey ? "red" : e.altKey ? "blue" : e.ctrlKey ? "yellow" : "green";
@@ -230,15 +265,18 @@ function BoardImpl(props: BoardProps) {
     }
   };
 
-  const rect = ref.current?.getBoundingClientRect();
-  const squareSize = rect ? rect.width / 8 : 0;
+  const squareSize = width / 8;
 
   const check = pos.inCheck() ? pos.kings[pos.turn === "w" ? 0 : 1] : -1;
   const allShapes: DrawShape[] = [...autoShapes, ...shapes];
   if (drawing && drawing.orig !== drawing.dest) allShapes.push({ orig: drawing.orig, dest: drawing.dest, brush: drawing.brush });
   else if (drawing) allShapes.push({ orig: drawing.orig, brush: drawing.brush });
 
-  const style = boardStyle(settings);
+  const style: React.CSSProperties = boardStyle(settings);
+  if (is3d) {
+    const p = Math.max(900, width * 2.6);
+    style.transform = `perspective(${p}px) translateY(${view.ty}%) rotateX(${view.rx}deg) rotateZ(${view.rz}deg) scale(${view.scale})`;
+  }
 
   const sqStyle = (sq: number): React.CSSProperties => {
     const { col, row } = toXY(sq);
@@ -247,7 +285,7 @@ function BoardImpl(props: BoardProps) {
 
   return (
     <div
-      className={"board legal-" + settings.legalMoveStyle + (settings.coordinates === "outside" ? " coords-outside" : "")}
+      className={"board legal-" + settings.legalMoveStyle + (settings.coordinates === "outside" ? " coords-outside" : "") + (is3d ? " view-3d" : "")}
       ref={ref}
       style={style}
       onPointerDown={onPointerDown}
@@ -258,6 +296,7 @@ function BoardImpl(props: BoardProps) {
       aria-label="Chessboard"
     >
       <div className="board-texture" aria-hidden="true" />
+      {is3d && [0, 1, 2, 3].map((i) => <span key={"k" + i} ref={(el) => void (corners.current[i] = el)} className={"board-corner c" + i} aria-hidden="true" />)}
       {settings.showLastMove && lastMove && (
         <>
           <div className="sq-hl last" style={sqStyle(lastMove.from)} />
@@ -278,17 +317,19 @@ function BoardImpl(props: BoardProps) {
       {pieces.map((p) => {
         const isDragged = drag?.started && drag.sq === p.sq;
         let transform: string;
-        if (isDragged && rect) {
-          const x = drag!.x - rect.left - squareSize / 2;
-          const y = drag!.y - rect.top - squareSize / 2;
-          transform = `translate(${x}px, ${y}px) scale(1.08)`;
+        const at = isDragged ? toBoard(drag!.x, drag!.y) : null;
+        if (isDragged && at) {
+          const x = at.x * width - squareSize / 2;
+          const y = at.y * width - squareSize / 2;
+          transform = `translate(${x}px, ${y}px)${standUp} scale(1.08)`;
         } else {
           const { col, row } = toXY(p.sq);
-          transform = `translate(${col * 100}%, ${row * 100}%)`;
+          transform = `translate(${col * 100}%, ${row * 100}%)${standUp}`;
         }
         return (
           <div
             key={p.key}
+            data-sq={p.sq}
             className={"piece" + (isDragged ? " dragging" : "") + (promo && promo.from === p.sq ? " ghost" : "")}
             style={{ transform, backgroundImage: `url("${set.url(p.color, p.role)}")` }}
           />
@@ -299,7 +340,7 @@ function BoardImpl(props: BoardProps) {
 
       {badges.map((b, i) => (
         <div key={"b" + i + b.cls} className="sq-badge-wrap" style={sqStyle(b.sq)}>
-          <span className="sq-badge">
+          <span className="sq-badge" style={is3d ? { transform: `translateZ(1px)${standUp}` } : undefined}>
             <ClassIcon cls={b.cls} size={26} />
           </span>
         </div>

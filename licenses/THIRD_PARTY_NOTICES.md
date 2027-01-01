@@ -20,17 +20,48 @@ third-party components. Each remains under its own license.
 
 ## Piece sets
 
-| Set | Author | License | File |
+All sets except Chessfuly's own come from the Lichess project (lichess-org/lila,
+`public/piece/`), whose COPYING.md lists their authors and licenses. The SVG files are
+bundled unmodified in `src/assets/pieces/<set>/`.
+
+| Set | Author | License | License text |
 | --- | --- | --- | --- |
+| Classic (cburnett) | Colin M.L. Burnett | GPL-2.0-or-later | `pieces-GPL-2.0.txt` |
+| Merida | Armando Hernandez Marroquin | GPL-2.0-or-later | `pieces-GPL-2.0.txt` |
+| MP Chess | Maxime Chupin | GPL-3.0-or-later | `stockfish-GPL-3.0.txt` (same GPL-3.0 text) |
 | Chessnut | Alexis Luengas | Apache-2.0 | `chessnut-pieces-Apache-2.0.txt` |
-| Fantasy | Maurizio Monge | MIT | `chess-art-MIT.txt` |
-| Spatial | Maurizio Monge | MIT | `chess-art-MIT.txt` |
+| Celtic, Fantasy, Spatial | Maurizio Monge | MIT | `chess-art-MIT.txt` |
+| Papercut | Nikolay Anzarov | CC BY 4.0 | `pieces-CC-BY-4.0.txt` |
+| Totoy | Kosal Sen | CC BY 4.0 | `pieces-CC-BY-4.0.txt` |
+| Firi | James Faure | CC BY 4.0 | `pieces-CC-BY-4.0.txt` |
+| Kiwen Suwi | neverRare | CC BY 4.0 | `pieces-CC-BY-4.0.txt` |
+| Shapes | flugsio | CC BY-SA 4.0 | `pieces-CC-BY-SA-4.0.txt` |
+| Rhos | RhosGFX | CC0 1.0 | `pieces-CC0-1.0.txt` |
 | Chessfuly | Savigawd | Part of Chessfuly | — |
+
+Corresponding source for the GPL sets is the SVG files themselves, which are their
+preferred form for editing; they are also in the Chessfuly source repository
+(https://github.com/Savigawd/Chessfuly) and in lichess-org/lila.
+
+## Fonts — SIL Open Font License 1.1
+
+Inter (The Inter Project Authors), Space Grotesk (The Space Grotesk Project Authors) and
+JetBrains Mono (The JetBrains Mono Project Authors), bundled through the Fontsource
+packages. License text: `fonts-OFL-1.1.txt`.
+
+## Brand icons
+
+The Discord and Instagram glyphs on the social links come from Simple Icons
+(https://simpleicons.org, CC0 1.0). The marks themselves are trademarks of Discord Inc.
+and Meta Platforms, Inc., and are used only to link to Savigawd's profiles.
+
+## Original artwork
 
 Chessfuly's own board themes, board textures, icons, move-classification badges and sounds
 are original. Textures are generated procedurally (SVG noise filters) and the sounds are
 synthesised at run time; neither uses recorded or third-party assets. The Chessfuly logo
-("Neon Chess King Emblem") is Savigawd's own artwork, supplied for this application.
+(a line crown on a deep violet tile) is Savigawd's own design; `docs/logo.svg` is its
+master and `scripts/make-icons.py` renders every icon size from it.
 
 ## Games library
 
@@ -41,12 +72,21 @@ English Wikipedia, and each game links to its source. No Wikipedia prose is repr
 game titles and descriptions were written for Chessfuly. See `docs/LIBRARY.md` for how the
 scores were checked.
 
-## Opening names — public domain (CC0)
+## Opening names and lines — public domain (CC0)
 
-Opening names and ECO codes come from lichess-org/chess-openings
-(https://github.com/lichess-org/chess-openings). As a collection of facts the data set is
-in the public domain. Any remaining rights are released under CC0 1.0. Source TSVs:
-`data-src/chess-openings/` in the Chessfuly source tree.
+Opening names, ECO codes and the move sequence of every named line come from
+lichess-org/chess-openings (https://github.com/lichess-org/chess-openings). As a
+collection of facts the data set is in the public domain. Any remaining rights are
+released under CC0 1.0. Source TSVs: `data-src/chess-openings/` in the Chessfuly source
+tree. The short family descriptions in the Openings view were written for Chessfuly.
+
+## Lichess masters database
+
+The Openings view asks the public Lichess opening explorer
+(https://explorer.lichess.ovh/masters) for master-game statistics and top games of the
+position shown, and downloads a game's PGN only when you open it. Only the moves of the
+position are sent. No account is used. Game data belongs to its respective sources;
+Lichess provides the service free of charge.
 
 ## Libraries
 

@@ -19,16 +19,20 @@ games in progress on online platforms.
 
 ## Features
 
+- **Main menu**: a game-style start screen with Analyze, Openings, Library and My Games.
 - **Analysis**:
   - Stockfish 19 with up to eight lines (three with the Quick preset) and depth presets.
   - Engine arrows matched by colour to their lines.
   - An evaluation bar and graph, and win/draw/loss estimates.
   - Variations, comments, drawn arrows and circles, with undo and redo.
+  - Time spent on each move, from the game's clock comments.
 - **Game review**:
   - Accuracy and average centipawn loss for each side.
   - Nine move classes with badges.
   - Plain explanations, critical moments, and "retry the mistake" practice.
   - See [docs/REVIEW.md](docs/REVIEW.md).
+- **Openings**: all 3,865 named lines of lichess-org/chess-openings in 141 families, with
+  search, a practice trainer, famous library games and live Lichess masters statistics.
 - **Library**: 34 verified historical games in seven collections, with search, player and
   opening filters. See [docs/LIBRARY.md](docs/LIBRARY.md).
 - **Databases** (SQLite):
@@ -43,7 +47,8 @@ games in progress on online platforms.
   - Chess960.
 - **Appearance**:
   - Light, dark and system themes, and four accents.
-  - 12 board themes, 6 of them textured, plus a custom theme; four piece sets.
+  - 30 board themes, 13 of them textured, plus a custom theme; 14 piece sets.
+  - Seven camera angles, from top-down to isometric, with standing pieces.
   - Coordinate, legal-move, last-move, arrow, evaluation-bar and animation settings, with a
     live preview.
 - **Sound**: synthesised move, capture, check, castle and promotion sounds, in three sets,

@@ -54,10 +54,11 @@ const SHAPES: Record<Role, (detail: string) => string> = {
 };
 
 function chessfulySvg(color: Color, role: Role): string {
-  const fill = color === "w" ? "#f6f7fb" : "#2b2d38";
+  // Soft top-to-bottom shading gives the flat shapes some volume without a busy look.
+  const [top, bottom] = color === "w" ? ["#ffffff", "#d4d7e6"] : ["#4b4e61", "#1c1d26"];
   const stroke = color === "w" ? "#191a21" : "#08080b";
   const detail = color === "w" ? "#191a21" : "#c9ccdb";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g fill="${fill}" stroke="${stroke}" stroke-width="3.2" stroke-linejoin="round">${SHAPES[role](detail)}</g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs><g fill="url(#g)" stroke="${stroke}" stroke-width="3.2" stroke-linejoin="round">${SHAPES[role](detail)}</g></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
@@ -83,9 +84,19 @@ export const PIECE_SETS: PieceSet[] = [
       return chessfulyCache.get(k)!;
     },
   },
+  { id: "cburnett", name: "Classic", author: "Colin M.L. Burnett", license: "GPL-2.0-or-later", url: fromFiles("cburnett") },
+  { id: "merida", name: "Merida", author: "Armando Hernandez Marroquin", license: "GPL-2.0-or-later", url: fromFiles("merida") },
+  { id: "mpchess", name: "MP Chess", author: "Maxime Chupin", license: "GPL-3.0-or-later", url: fromFiles("mpchess") },
   { id: "chessnut", name: "Chessnut", author: "Alexis Luengas", license: "Apache-2.0", url: fromFiles("chessnut") },
+  { id: "celtic", name: "Celtic", author: "Maurizio Monge", license: "MIT", url: fromFiles("celtic") },
   { id: "spatial", name: "Spatial", author: "Maurizio Monge", license: "MIT", url: fromFiles("spatial") },
   { id: "fantasy", name: "Fantasy", author: "Maurizio Monge", license: "MIT", url: fromFiles("fantasy") },
+  { id: "papercut", name: "Papercut", author: "Nikolay Anzarov", license: "CC BY 4.0", url: fromFiles("papercut") },
+  { id: "totoy", name: "Totoy", author: "Kosal Sen", license: "CC BY 4.0", url: fromFiles("totoy") },
+  { id: "firi", name: "Firi", author: "James Faure", license: "CC BY 4.0", url: fromFiles("firi") },
+  { id: "kiwen-suwi", name: "Kiwen Suwi", author: "neverRare", license: "CC BY 4.0", url: fromFiles("kiwen-suwi") },
+  { id: "rhosgfx", name: "Rhos", author: "RhosGFX", license: "CC0-1.0", url: fromFiles("rhosgfx") },
+  { id: "shapes", name: "Shapes", author: "flugsio", license: "CC BY-SA 4.0", url: fromFiles("shapes") },
 ];
 
 export function pieceSet(id: string): PieceSet {

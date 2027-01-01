@@ -5,6 +5,10 @@ import { restoreSession, startSessionAutosave } from "./state/store";
 import { initAnalysis } from "./engine/analysis";
 import { installHotkeys } from "./hotkeys";
 import { backend } from "./backend";
+import { loadOpenings } from "./chess/openings";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/jetbrains-mono";
 import "./styles/app.css";
 
 window.addEventListener("error", (e) => backend.log("error", `ui error: ${e.message} @ ${e.filename}:${e.lineno}`));
@@ -22,6 +26,8 @@ restoreSession();
 startSessionAutosave();
 initAnalysis();
 installHotkeys();
+// Opening names and book moves (used by live move labels and the Openings view).
+loadOpenings().catch((e) => backend.log("warn", `openings failed to load: ${e}`));
 
 createRoot(document.getElementById("root")!).render(<App />);
 

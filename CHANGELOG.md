@@ -1,11 +1,67 @@
 # Changelog
 
-## Unreleased
+## 0.3.0: Main menu, Openings and 3D boards (2027-01-01)
 
-- **Engine panel header:** at the default 420px panel width, the Lines control overflowed
-  the panel by about 10px, cutting off its "+" button. The header is now slightly tighter.
-  Below 415px it hides the "Lines" label, which the control keeps as a tooltip, and below
-  380px it wraps onto two rows. Checked at 340 (the minimum), 380, 400, 420 and 900px.
+### Main menu
+
+- Chessfuly now opens on a full-screen main menu: the Chessfuly wordmark, the new logo,
+  a slowly turning 3D board showing the Opera Game's final position (Morphy, Paris 1858),
+  and four game-style tiles: **Analyze**, **Openings**, **Library** and **My Games**.
+  Press 1–4 or use the arrow keys and Enter. Engines and Settings sit top-right.
+- The logo at the top of the side rail returns to the menu, and the rail gains an
+  Openings entry.
+- Discord and Instagram buttons (bottom-left of the menu and the rail) open Savigawd's
+  profiles in the browser.
+
+### Openings
+
+- New **Openings** workspace with all 3,865 named lines of lichess-org/chess-openings,
+  grouped into 141 families (Sicilian Defense, Ruy Lopez…) and their variations and
+  sub-variations, for White and for Black.
+- Search by name, variation or ECO code (a search jumps to the best match), filter by
+  side, and browse a "Popular" list or the full A–Z list.
+- Each family has a short description of its ideas; each line can be stepped through on
+  a board oriented to the side that plays it.
+- **Practice mode:** play your side's moves from memory; wrong moves are rejected, the
+  opponent's moves play themselves, and Hint marks the piece to move.
+- **Famous games:** games from the built-in library that pass through the position, plus
+  the Lichess masters database: how often masters reached it, the results, the moves
+  they chose and the top games, which open in analysis with one click.
+- In analysis, a bar above the moves names the current opening, and **Study** opens that
+  line in the Openings view.
+
+### Boards and pieces
+
+- **Camera angles:** besides the top-down board there are six new views: Tilted,
+  Player's eye, Low angle, Left corner, Right corner and Isometric (Settings → Board).
+  Pieces stand upright on tilted boards, and clicking and dragging still land on the
+  right square.
+- **10 new piece sets** from the Lichess project: Classic (cburnett), Merida, MP Chess,
+  Celtic, Papercut, Totoy, Firi, Kiwen Suwi, Rhos and Shapes, all crisp SVG. The
+  Chessfuly set gets gradient shading.
+- **18 new board themes:** Royal, Dusk, Glacier, Lagoon, Sage, Citrus, Coral, Rosewood,
+  Carbon, Void and Mono, plus textured Ebony, Cherry, Olivewood, Onyx, Jade, Sandstone and
+  Felt.
+
+### Analysis
+
+- **Move classifications fixed:** adding a single move to a reviewed game marked the whole
+  review as stale and hid every badge. Reviewed moves now keep their labels, new moves
+  are classified live once the engine has searched them to depth 14 or more, book moves
+  are labelled straight away, and the move list shows every class, not just four.
+- **Time per move:** the move list shows how long each move took, from `[%emt]` or from
+  the `[%clk]` clock comments together with the TimeControl header. Games without clock
+  data show no times; nothing is estimated.
+- **Engine lines no longer jump:** the engine panel keeps a fixed slot for every line,
+  and each line stays on one row, so the panel no longer grows and shrinks as you play.
+- At the default 420px panel width, the Lines control no longer overflows the engine
+  panel header.
+
+### Look
+
+- New logo: a line crown on a deep violet tile, rendered at every icon size.
+- New fonts: Inter for text, Space Grotesk for headings and JetBrains Mono for moves and
+  numbers, all bundled so they work offline.
 
 ## 0.2.0: Chessfuly (2026-12-30)
 
@@ -156,7 +212,7 @@ rebuilt position editor and new engine arrows, sounds, move badges and appearanc
   `src/ui/boardStyle.ts`, `src/ui/arrows.ts`, `src/chess/setup.ts`, `src/migrate.ts`,
   `src-tauri/src/migrate.rs`.
 - `src/styles/app.css` was rewritten for the new layout.
-- `npm run installer` builds the Windows installer, `Chessfuly_0.2.0_x64-setup.exe`
+- `npm run installer` builds the Windows installer, `Chessfuly_<version>_x64-setup.exe`
   (NSIS, 75.7 MB). It installs per user without an admin prompt, and the engine,
   Stockfish's source and all licences are included. Test-installed silently (10 s),
   launched, found and started the bundled engine (1.05 s), then uninstalled cleanly while

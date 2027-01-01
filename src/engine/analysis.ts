@@ -44,6 +44,8 @@ export interface EngineStore {
   done: boolean;
   fromCache: boolean;
   evalVersion: number;
+  /** Bumped when a cached evaluation becomes deep enough for live move labels. */
+  liveVersion: number;
   resources: { threads: number; hashMb: number; multipv: number; limit: Limit };
 }
 
@@ -58,6 +60,7 @@ export const useEngine = create<EngineStore>(() => ({
   done: false,
   fromCache: false,
   evalVersion: 0,
+  liveVersion: 0,
   resources: { threads: 1, hashMb: 16, multipv: 3, limit: { kind: "infinite" } },
 }));
 
@@ -252,7 +255,11 @@ export function initAnalysis() {
       useEngine.setState({ fromCache: true });
       return;
     }
+    let liveVersion = st.liveVersion;
     if (lines.length) {
+      // Live labels need depth >= 14; re-label every 4 plies of depth after that.
+      const bucket = (d: number) => (d >= 14 ? Math.floor((d - 14) / 4) : -1);
+      if (bucket(depth) > bucket(prev?.depth ?? 0)) liveVersion++;
       if (!prev || depth >= prev.depth) {
         if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!);
         cache.set(st.key, { lines, depth, turn: st.turn });
@@ -266,7 +273,7 @@ export function initAnalysis() {
         }
       }
     }
-    useEngine.setState({ lines: lines.length ? lines : st.lines, done: e.done, fromCache: false, evalVersion: st.evalVersion + 1 });
+    useEngine.setState({ lines: lines.length ? lines : st.lines, done: e.done, fromCache: false, evalVersion: st.evalVersion + 1, liveVersion });
   });
 
   backend.onEngineStatus((e) => {

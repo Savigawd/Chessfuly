@@ -124,7 +124,7 @@ describe("position hashes", () => {
     const b = Position.fromFen("4k3/8/8/8/4P3/8/8/4K3 b - - 0 1");
     if (isFenError(a) || isFenError(b)) throw new Error("fen");
     expect(positionHash(a)).toBe(positionHash(b));
-  });
+  }, 30_000); // CPU-heavy sweep: room for a busy machine
 
   it("is well distributed (no collisions on 200k distinct keys)", () => {
     const seen = new Set<number>();

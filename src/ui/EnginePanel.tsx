@@ -33,6 +33,8 @@ export function EnginePanel() {
   const lines: PvLine[] = live.length ? live : cached?.lines ?? [];
   const showingCache = !live.length && !!cached;
   const top = lines[0];
+  // One slot per requested line (the Quick preset searches at most three).
+  const slots = settings.preset === "quick" ? Math.min(3, settings.multiPv) : settings.multiPv;
   const terminal = node.pos.legalMoves().length === 0;
   const practising = useReview((s) => s.retry?.tabId === tab.id);
 
@@ -109,12 +111,15 @@ export function EnginePanel() {
         )}
       </div>
 
-      {top?.wdl && <Wdl wdl={top.wdl} turn={node.pos.turn} />}
+      {/* Fixed slots: the panel keeps its height while lines arrive, change or disappear. */}
+      {top?.wdl ? <Wdl wdl={top.wdl} turn={node.pos.turn} /> : <div className="wdl placeholder" aria-hidden="true" />}
 
-      <div className={"pv-lines" + (showingCache && !engine.analyzing ? " stale" : "")}>
-        {lines.map((l, i) => (
-          <PvRow key={l.multipv} line={l} color={settings.showEngineArrows && engine.analyzing && i < settings.arrowCount ? (i === 0 ? settings.arrowBestColor : settings.arrowAltColors[(i - 1) % settings.arrowAltColors.length]) : undefined} />
-        ))}
+      <div className={"pv-lines" + (showingCache && !engine.analyzing ? " stale" : "")} style={{ "--pv-slots": slots } as React.CSSProperties}>
+        {Array.from({ length: slots }, (_, i) => {
+          const l = lines[i];
+          if (!l) return <div key={"empty" + i} className="pv-row empty" aria-hidden="true" />;
+          return <PvRow key={i} line={l} color={settings.showEngineArrows && engine.analyzing && i < settings.arrowCount ? (i === 0 ? settings.arrowBestColor : settings.arrowAltColors[(i - 1) % settings.arrowAltColors.length]) : undefined} />;
+        })}
       </div>
     </section>
   );

@@ -8,7 +8,7 @@ import { Game, GameNode } from "../chess/game";
 import type { Move } from "../chess/core";
 import { STARTING_FEN } from "../chess/core";
 
-export type Workspace = "analysis" | "library" | "games" | "engines" | "settings";
+export type Workspace = "home" | "analysis" | "openings" | "library" | "games" | "engines" | "settings";
 
 interface Snapshot {
   pgn: string;
@@ -100,7 +100,7 @@ export const useApp = create<AppState>((set, get) => {
   return {
     tabs: [first],
     activeId: first.id,
-    workspace: "analysis",
+    workspace: "home",
     zen: false,
     toasts: [],
     setWorkspace: (workspace) => set({ workspace }),

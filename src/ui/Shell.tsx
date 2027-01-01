@@ -4,11 +4,13 @@ import { Icon } from "./Icon";
 import { Modal } from "./Dialogs";
 import { importParsedToDatabase, openParsed, usePgnBrowser } from "../actions";
 import { isDesktop } from "../backend";
+import { SocialLinks } from "./Socials";
 
 const NAV: { id: Workspace; label: string; icon: string }[] = [
   { id: "analysis", label: "Analyze", icon: "board" },
+  { id: "openings", label: "Openings", icon: "target" },
   { id: "library", label: "Library", icon: "library" },
-  { id: "games", label: "Games", icon: "database" },
+  { id: "games", label: "My Games", icon: "database" },
   { id: "engines", label: "Engines", icon: "engine" },
 ];
 
@@ -24,11 +26,12 @@ export function Sidebar() {
   );
   return (
     <nav className="rail" aria-label="Workspaces">
-      <div className="rail-brand" title="Chessfuly by Savigawd">
-        <img src="/chessfuly.png" alt="Chessfuly" width={34} height={34} />
-      </div>
+      <button className="rail-brand" title="Main menu" aria-label="Main menu" onClick={() => setWorkspace("home")}>
+        <img src="/chessfuly.png" alt="Chessfuly" width={36} height={36} />
+      </button>
       <div className="rail-items">{NAV.map(item)}</div>
       <span className="spacer" />
+      <SocialLinks className="rail-socials" />
       {item({ id: "settings", label: "Settings", icon: "settings" })}
     </nav>
   );

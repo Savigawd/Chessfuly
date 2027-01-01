@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useSettings, HOTKEY_LABELS, DEFAULT_HOTKEYS, DEFAULT_ALT_ARROWS, type Settings } from "../state/settings";
 import { PIECE_SETS } from "./pieces";
-import { BOARD_THEMES, CUSTOM_THEME_ID, boardTheme } from "./boardStyle";
+import { BOARD_THEMES, BOARD_VIEWS, CUSTOM_THEME_ID, boardTheme } from "./boardStyle";
 import { backend, isDesktop, type AppPaths } from "../backend";
 import { useEngine } from "../engine/analysis";
 import { comboFromEvent } from "../hotkeys";
@@ -260,6 +260,19 @@ export function SettingsView() {
                     <span style={{ backgroundImage: `url("${p.url("b", "p")}")` }} />
                   </span>
                   <em>{p.name}</em>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="set-block">
+            <div className="set-label">Camera angle</div>
+            <div className="view-chips" role="radiogroup" aria-label="Camera angle">
+              {BOARD_VIEWS.map((v) => (
+                <button key={v.id} role="radio" aria-checked={s.boardView === v.id} className={"view-chip" + (s.boardView === v.id ? " on" : "")} onClick={() => s.set({ boardView: v.id })}>
+                  <span className="view-chip-stage">
+                    <span className="mini" style={{ transform: `rotateX(${v.rx}deg) rotateZ(${v.rz}deg)` }} />
+                  </span>
+                  {v.name}
                 </button>
               ))}
             </div>

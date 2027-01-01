@@ -3,7 +3,7 @@ import { useEngine } from "../engine/analysis";
 import { formatScore, winPercent, type Score } from "../engine/types";
 import { currentNode, useActiveTab, useApp } from "../state/store";
 import type { GameNode } from "../chess/game";
-import { useTabReview } from "../review/runner";
+import { useMoveClasses } from "../review/runner";
 import { CLASS_INFO } from "../review/classify";
 
 const MARKED = new Set(["exceptional", "inaccuracy", "mistake", "blunder"]);
@@ -22,7 +22,7 @@ export function EvalGraph() {
   const [dims, setDims] = useState({ w: 600, h: 150 });
   const [hover, setHover] = useState<number | null>(null);
 
-  const review = useTabReview(tab);
+  const classOf = useMoveClasses(tab);
   const nodes = [tab.game.root, ...tab.game.mainline()];
   const hasGraph = nodes.length > 1;
 
@@ -95,10 +95,8 @@ export function EvalGraph() {
             );
           })}
           <line x1={0} x2={w} y1={y(50)} y2={y(50)} className="graph-mid" />
-          {review &&
-            !review.stale &&
-            nodes.slice(1).map((node, k) => {
-              const m = review.byNode.get(node.id);
+          {nodes.slice(1).map((node, k) => {
+              const m = classOf(node);
               const s = nodeScore(node);
               if (!m || !s || !MARKED.has(m.cls)) return null;
               return <circle key={"r" + node.id} cx={x(k + 1)} cy={y(winPercent(s))} r={m.cls === "inaccuracy" ? 3 : 4} className={"graph-mark c-" + m.cls} />;
@@ -110,7 +108,7 @@ export function EvalGraph() {
           <div className="graph-tip" style={{ left: Math.min(w - 120, Math.max(0, x(hover!) + 8)) }}>
             {hoverNode.parent ? `${Math.floor((hoverNode.ply - 1) / 2) + 1}${hoverNode.ply % 2 ? "." : "…"} ${hoverNode.san}` : "Start"}
             {hoverScore ? ` · ${formatScore(hoverScore)}` : " · not analysed"}
-            {hoverNode && review && !review.stale && review.byNode.get(hoverNode.id) ? ` · ${CLASS_INFO[review.byNode.get(hoverNode.id)!.cls].label}` : ""}
+            {hoverNode && classOf(hoverNode) ? ` · ${CLASS_INFO[classOf(hoverNode)!.cls].label}` : ""}
           </div>
         )}
       </div>

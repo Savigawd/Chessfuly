@@ -30,6 +30,8 @@ export interface Settings {
   customLight: string;
   customDark: string;
   pieceSet: string;
+  /** Camera angle (see BOARD_VIEWS); "flat" is the classic top-down board. */
+  boardView: string;
   coordinates: CoordinatesMode;
   animationMs: number;
   showLegalMoves: boolean;
@@ -131,6 +133,7 @@ export const DEFAULTS: Settings = {
   customLight: "#d9dce6",
   customDark: "#6e7891",
   pieceSet: "chessfuly",
+  boardView: "flat",
   coordinates: "inside",
   animationMs: 170,
   showLegalMoves: true,
@@ -171,6 +174,7 @@ export function upgradeSettings(parsed: Record<string, unknown>): Settings {
   if (typeof parsed.showCoordinates === "boolean" && parsed.coordinates === undefined) s.coordinates = parsed.showCoordinates ? "inside" : "off";
   if (s.pieceSet === "chessfull") s.pieceSet = "chessfuly";
   if (s.boardTheme === "graphite") s.boardTheme = "nocturne";
+  if (typeof s.boardView !== "string") s.boardView = "flat";
   if (!["dark", "light", "system"].includes(s.theme)) s.theme = "dark";
   if (!["violet", "blue", "teal", "amber"].includes(s.accent)) s.accent = "violet";
   if (!Array.isArray(s.arrowAltColors) || s.arrowAltColors.length < 4) s.arrowAltColors = DEFAULT_ALT_ARROWS;

@@ -22,15 +22,62 @@ export const BOARD_THEMES: BoardTheme[] = [
   { id: "meadow", name: "Meadow", light: "#e7ead2", dark: "#7c9a64", group: "flat" },
   { id: "ember", name: "Ember", light: "#f2e0d3", dark: "#c7795f", group: "flat" },
   { id: "midnight", name: "Midnight", light: "#5a6380", dark: "#323a52", group: "flat" },
+  { id: "royal", name: "Royal", light: "#e7e1fb", dark: "#5a43c2", group: "flat" },
+  { id: "dusk", name: "Dusk", light: "#e0d9ee", dark: "#6b5f96", group: "flat" },
+  { id: "glacier", name: "Glacier", light: "#e4eef5", dark: "#7fa4c4", group: "flat" },
+  { id: "lagoon", name: "Lagoon", light: "#d5ece8", dark: "#3f8f88", group: "flat" },
+  { id: "sage", name: "Sage", light: "#e3e6dc", dark: "#8a9a83", group: "flat" },
+  { id: "citrus", name: "Citrus", light: "#f4ecc9", dark: "#c99236", group: "flat" },
+  { id: "coral", name: "Coral", light: "#f7e3d8", dark: "#d9775f", group: "flat" },
+  { id: "rosewood", name: "Rosewood", light: "#f1dfe0", dark: "#b0697a", group: "flat" },
+  { id: "carbon", name: "Carbon", light: "#b9bcc7", dark: "#5c606e", group: "flat" },
+  { id: "void", name: "Void", light: "#444a68", dark: "#252839", group: "flat" },
+  { id: "mono", name: "Mono", light: "#f2f2f2", dark: "#9a9a9a", group: "flat" },
   { id: "walnut", name: "Walnut", light: "#e6c99f", dark: "#a2714a", texture: "wood", group: "textured" },
   { id: "maple", name: "Maple", light: "#f0dcb8", dark: "#c49563", texture: "wood", group: "textured" },
   { id: "marble", name: "Marble", light: "#eceef1", dark: "#9aa1ad", texture: "marble", group: "textured" },
   { id: "slate", name: "Slate", light: "#adb5c2", dark: "#596171", texture: "stone", group: "textured" },
   { id: "parchment", name: "Parchment", light: "#f2ecdf", dark: "#bfb39b", texture: "paper", group: "textured" },
   { id: "linen", name: "Linen", light: "#e9e4da", dark: "#8f8a80", texture: "linen", group: "textured" },
+  { id: "ebony", name: "Ebony", light: "#cda67e", dark: "#4d3628", texture: "wood", group: "textured" },
+  { id: "cherry", name: "Cherry", light: "#ecc7a6", dark: "#9b4f3a", texture: "wood", group: "textured" },
+  { id: "olivewood", name: "Olive wood", light: "#e8dcc0", dark: "#8c7a4f", texture: "wood", group: "textured" },
+  { id: "onyx", name: "Onyx", light: "#8d8f99", dark: "#34353e", texture: "marble", group: "textured" },
+  { id: "jade", name: "Jade", light: "#d8ebe1", dark: "#5f9a82", texture: "marble", group: "textured" },
+  { id: "sandstone", name: "Sandstone", light: "#eadbc4", dark: "#b08d67", texture: "stone", group: "textured" },
+  { id: "felt", name: "Felt", light: "#d3e2cb", dark: "#4a7655", texture: "paper", group: "textured" },
 ];
 
 export const CUSTOM_THEME_ID = "custom";
+
+/**
+ * Camera angles. rx tilts the board away from the viewer, rz turns it; pieces are
+ * turned back by the same angles so they stand upright and face the viewer.
+ * scale keeps the projected board (and the pieces rising above the far rank) in
+ * its frame; ty nudges it down to make room for them.
+ */
+export interface BoardView {
+  id: string;
+  name: string;
+  rx: number;
+  rz: number;
+  scale: number;
+  ty: number;
+}
+
+export const BOARD_VIEWS: BoardView[] = [
+  { id: "flat", name: "Top down", rx: 0, rz: 0, scale: 1, ty: 0 },
+  { id: "tilted", name: "Tilted", rx: 24, rz: 0, scale: 0.96, ty: 2 },
+  { id: "player", name: "Player's eye", rx: 40, rz: 0, scale: 0.93, ty: 4 },
+  { id: "low", name: "Low angle", rx: 54, rz: 0, scale: 0.9, ty: 6 },
+  { id: "corner-left", name: "Left corner", rx: 42, rz: -28, scale: 0.8, ty: 5 },
+  { id: "corner-right", name: "Right corner", rx: 42, rz: 28, scale: 0.8, ty: 5 },
+  { id: "isometric", name: "Isometric", rx: 55, rz: 45, scale: 0.72, ty: 4 },
+];
+
+export function boardView(id: string): BoardView {
+  return BOARD_VIEWS.find((v) => v.id === id) ?? BOARD_VIEWS[0];
+}
 
 export function boardTheme(id: string, s?: Pick<Settings, "customLight" | "customDark">): BoardTheme {
   if (id === CUSTOM_THEME_ID && s) return { id, name: "Custom", light: s.customLight, dark: s.customDark, group: "flat" };

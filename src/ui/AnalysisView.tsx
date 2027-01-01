@@ -18,7 +18,9 @@ import { formatClock } from "../chess/pgn";
 import * as A from "../actions";
 import { ReviewPanel } from "./ReviewPanel";
 import { ExplorerPanel } from "./ExplorerPanel";
-import { useReview, useTabReview } from "../review/runner";
+import { useMoveClasses, useReview } from "../review/runner";
+import { identifyOpening, loadOpenings, openingsTable } from "../chess/openings";
+import { openingRequest } from "../openings/data";
 
 /** Board badge colours per move class (CSS variables defined in app.css). */
 const BADGE_CLASSES = new Set(["exceptional", "best", "excellent", "good", "book", "forced", "inaccuracy", "mistake", "blunder"]);
@@ -157,8 +159,8 @@ function BoardColumn({ onSetup }: { onSetup: () => void }) {
   const [size, setSize] = useState(560);
   const score = useBestScore();
   const practising = useReview((s) => s.retry?.tabId === tab.id);
-  const review = useTabReview(tab);
-  const reviewed = review && !review.stale ? review.byNode.get(node.id) : undefined;
+  const classOf = useMoveClasses(tab);
+  const reviewed = classOf(node);
   const badges = useMemo(() => {
     if (!settings.showClassifications || !reviewed || !node.move || !BADGE_CLASSES.has(reviewed.cls)) return [];
     return [{ sq: node.move.to, cls: reviewed.cls }];
@@ -364,6 +366,38 @@ const INSPECTOR_TABS: [InspectorTab, string][] = [
   ["notes", "Notes"],
 ];
 
+/** The named opening of the current position, linked to the Openings view. */
+function OpeningBar() {
+  const tab = useActiveTab();
+  const node = currentNode(tab);
+  const setWorkspace = useApp((s) => s.setWorkspace);
+  const [, setLoaded] = useState(false);
+  useEffect(() => {
+    if (!openingsTable()) loadOpenings().then(() => setLoaded(true), () => {});
+  }, []);
+  const positions = [];
+  for (let n: typeof node | null = node; n; n = n.parent) positions.push(n.pos);
+  const info = identifyOpening(positions.reverse());
+  if (!info) return null;
+  return (
+    <div className="opening-bar">
+      <span className="op-eco mono">{info.eco}</span>
+      <span className="ob-name" title={info.name}>
+        {info.name}
+      </span>
+      <button
+        className="link-btn"
+        onClick={() => {
+          openingRequest.name = info.name;
+          setWorkspace("openings");
+        }}
+      >
+        Study
+      </button>
+    </div>
+  );
+}
+
 function Inspector() {
   const [tab, setTab] = useState<InspectorTab>(() => {
     const v = localStorage.getItem("chessfuly.inspectorTab") as InspectorTab | null;
@@ -378,6 +412,7 @@ function Inspector() {
   }, []);
   return (
     <div className="inspector-body">
+      <OpeningBar />
       <div className="inspector-tabs" role="tablist">
         {INSPECTOR_TABS.map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} className={"insp-tab" + (tab === id ? " on" : "")} onClick={() => setTab(id)}>

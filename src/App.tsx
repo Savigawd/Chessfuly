@@ -5,6 +5,8 @@ import { Sidebar, Toasts, PgnBrowser } from "./ui/Shell";
 import { AnalysisView } from "./ui/AnalysisView";
 import { GamesView } from "./ui/GamesView";
 import { LibraryView } from "./ui/LibraryView";
+import { OpeningsView } from "./ui/OpeningsView";
+import { HomeView } from "./ui/HomeView";
 import { EnginesView } from "./ui/EnginesView";
 import { SettingsView } from "./ui/SettingsView";
 import { DialogHost } from "./ui/Dialogs";
@@ -62,9 +64,11 @@ export function App() {
       }}
       onDrop={onDrop}
     >
-      {!zen && <Sidebar />}
+      {!zen && workspace !== "home" && <Sidebar />}
       <main className="main">
+        {workspace === "home" && <HomeView />}
         {workspace === "analysis" && <AnalysisView />}
+        {workspace === "openings" && <OpeningsView />}
         {workspace === "library" && <LibraryView />}
         {workspace === "games" && <GamesView />}
         {workspace === "engines" && <EnginesView />}

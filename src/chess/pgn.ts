@@ -335,6 +335,8 @@ export interface CommentData {
   text: string;
   shapes: Shape[];
   clock?: number;
+  /** Elapsed move time in seconds ([%emt]). */
+  emt?: number;
   evalCp?: number;
   evalMate?: number;
   evalDepth?: number;
@@ -351,8 +353,10 @@ export function parseComment(raw: string): CommentData {
       }
     } else if (cmd === "clk" || cmd === "emt") {
       const m = /^(\d+):(\d+):(\d+(?:\.\d+)?)$/.exec(arg) ?? /^(\d+):(\d+(?:\.\d+)?)$/.exec(arg);
-      if (m && cmd === "clk") {
-        out.clock = m.length === 4 ? +m[1] * 3600 + +m[2] * 60 + +m[3] : +m[1] * 60 + +m[2];
+      if (m) {
+        const secs = m.length === 4 ? +m[1] * 3600 + +m[2] * 60 + +m[3] : +m[1] * 60 + +m[2];
+        if (cmd === "clk") out.clock = secs;
+        else out.emt = secs;
       }
     } else if (cmd === "eval") {
       const [v, d] = arg.split(",");
@@ -383,6 +387,7 @@ export function serializeCommentData(d: CommentData): string {
   if (d.evalMate !== undefined) parts.push(`[%eval #${d.evalMate}${d.evalDepth ? "," + d.evalDepth : ""}]`);
   else if (d.evalCp !== undefined) parts.push(`[%eval ${(d.evalCp / 100).toFixed(2)}${d.evalDepth ? "," + d.evalDepth : ""}]`);
   if (d.clock !== undefined) parts.push(`[%clk ${formatClock(d.clock)}]`);
+  if (d.emt !== undefined) parts.push(`[%emt ${formatClock(d.emt)}]`);
   if (d.text) parts.push(d.text);
   return parts.join(" ");
 }
