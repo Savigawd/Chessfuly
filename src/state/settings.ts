@@ -8,7 +8,7 @@ export type AnalysisPreset = "quick" | "deep" | "maximum";
 export type CoordinatesMode = "inside" | "outside" | "off";
 export type LegalMoveStyle = "dots" | "rings" | "squares";
 export type EvalBarStyle = "classic" | "slim";
-export type SoundPack = "classic" | "deep" | "felt" | "marble" | "arcade" | "minimal";
+export type SoundPack = "classic" | "deep" | "felt" | "marble" | "gentle" | "calm" | "arcade" | "minimal";
 
 export interface CustomEngine {
   id: string;
@@ -188,7 +188,7 @@ export function upgradeSettings(parsed: Record<string, unknown>): Settings {
   if (!BADGE_SHAPES.includes(s.badgeShape)) s.badgeShape = "hexagon";
   // 0.3.0 sets: "soft" became Felt; the others move to the new Classic default.
   if ((s.soundPack as string) === "soft") s.soundPack = "felt";
-  if (!["classic", "deep", "felt", "marble", "arcade", "minimal"].includes(s.soundPack)) s.soundPack = "classic";
+  if (!["classic", "deep", "felt", "marble", "gentle", "calm", "arcade", "minimal"].includes(s.soundPack)) s.soundPack = "classic";
   if (!["dark", "light", "system"].includes(s.theme)) s.theme = "dark";
   if (!["violet", "blue", "teal", "amber"].includes(s.accent)) s.accent = "violet";
   if (!Array.isArray(s.arrowAltColors) || s.arrowAltColors.length < 4) s.arrowAltColors = DEFAULT_ALT_ARROWS;

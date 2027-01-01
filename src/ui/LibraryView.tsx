@@ -62,7 +62,7 @@ export function LibraryView() {
     <div className="workspace library">
       <nav className="lib-nav" aria-label="Collections">
         <h1 className="ws-title">Library</h1>
-        <p className="lib-sub">{LIBRARY.length} landmark games, each checked move by move against its source.</p>
+        <p className="lib-sub">{LIBRARY.length} games, each checked move by move against its source.</p>
         <button className={"lib-col" + (collection === "all" ? " on" : "")} onClick={() => setCollection("all")}>
           <span>All games</span>
           <em>{LIBRARY.length}</em>

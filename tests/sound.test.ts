@@ -44,6 +44,23 @@ describe("synthesised sounds", () => {
     expect(second).toBeGreaterThan(gap * 3);
   });
 
+  it("Gentle and Calm are lower, softer and quieter than Classic", () => {
+    const sr = 48000;
+    // Zero crossings per second: a simple measure of how bright/high a sound is.
+    const zcr = (a: Float32Array) => {
+      let n = 0;
+      for (let i = 1; i < sr * 0.05; i++) if (Math.sign(a[i]) !== Math.sign(a[i - 1])) n++;
+      return n / 0.05;
+    };
+    const peak = (a: Float32Array) => a.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+    const classic = renderSound("move", "classic", sr);
+    for (const p of ["gentle", "calm"] as const) {
+      const a = renderSound("move", p, sr);
+      expect(zcr(a)).toBeLessThan(zcr(classic) * 0.6);
+      expect(peak(a)).toBeLessThan(peak(classic));
+    }
+  });
+
   it("packs differ", () => {
     const all = SOUND_PACKS.map(([p]) => renderSound("move", p, 48000));
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) expect(all[i]).not.toEqual(all[j]);

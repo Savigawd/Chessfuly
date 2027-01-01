@@ -4,8 +4,8 @@
 
 ### Main menu and layout
 
-- New title screen: a glowing Chessfuly wordmark and logo over a neon board floor, with
-  piece silhouettes and a starfield. Replaces the turning showcase board.
+- New title screen: a glowing Chessfuly wordmark and logo over a moving neon board floor
+  and a starfield. Replaces the turning showcase board.
 - The side rail now shows names next to icons and can be collapsed to icons only (button
   at the bottom). It also carries a "by Savigawd" link to savigawd.com.
 - The desktop, Start menu and taskbar icons now match the in-app logo at every size. The
@@ -16,8 +16,21 @@
 
 - Browse by first move: 1.e4, 1.d4, 1.c4, 1.Nf3 or Other. Each family is then grouped by
   Black's reply (1…e5, 1…c5, 1…e6 and so on).
+- A **White / Black** filter under the first move shows only the openings White chooses
+  or only Black's defences, with a count for each.
 - The line now plays on a large board in the middle of the screen, with arrow-key
   stepping. Variations and master games sit in a panel on the right.
+- Variation groups fold and unfold (chevron, or click an open group again), with
+  **Collapse all** / **Expand all** at the top, so long families need no scrolling.
+- The library games for a position show the eight most relevant first, with "Show all".
+
+### Library
+
+- **409 more games**: a new **Games by Opening** collection with the top-rated
+  over-the-board games of every opening family in the Lichess masters database (both
+  players rated 2450 or more; no online, blitz or bullet events). Every score was
+  downloaded from the official explorer, replayed move by move and checked against its
+  result. Descriptions state only the opening, event, year, result and length.
 
 ### Board
 
@@ -44,8 +57,9 @@
 
 ### Sound
 
-- Six new sound sets, all synthesised by Chessfuly: **Classic** (a short, bright wooden
-  tock, the new default), **Deep wood**, **Felt**, **Marble**, **Arcade** and **Minimal**.
+- Eight new sound sets, all synthesised by Chessfuly: **Classic** (a short, bright wooden
+  tock, the new default), **Deep wood**, **Felt**, **Marble**, **Gentle** and **Calm** (soft,
+  low and quiet, with a rounded attack and lower chimes), **Arcade** and **Minimal**.
 
 ## 0.3.0: Main menu, Openings and 3D boards (2027-01-01)
 

@@ -3881,36 +3881,12 @@ input[type="range"],
   background: linear-gradient(90deg, transparent, rgba(190, 170, 255, 0.9) 30%, #fff 50%, rgba(190, 170, 255, 0.9) 70%, transparent);
   box-shadow: 0 0 24px 6px rgba(138, 108, 255, 0.55), 0 0 90px 30px rgba(106, 77, 255, 0.25);
 }
-.home-piece {
-  position: absolute;
-  bottom: 14%;
-  aspect-ratio: 1;
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: 50% 100%;
-  /* Black silhouette with a violet rim light. */
-  filter: brightness(0) drop-shadow(0 0 1.5px rgba(200, 185, 255, 0.95)) drop-shadow(0 0 18px rgba(138, 108, 255, 0.65));
-  animation: home-bob 7s ease-in-out infinite;
-}
-.home-piece.pk { left: 0.5%; height: 40%; bottom: 12%; }
-.home-piece.pq { left: 9%; height: 29%; bottom: 19%; animation-delay: -2s; opacity: 0.75; }
-.home-piece.pb { left: 16%; height: 20%; bottom: 25%; animation-delay: -4s; opacity: 0.5; }
-.home-piece.pn { right: 0.5%; height: 38%; bottom: 12%; animation-delay: -1s; }
-.home-piece.pr { right: 9%; height: 27%; bottom: 19%; animation-delay: -3s; opacity: 0.75; }
-.home-piece.pp { right: 16%; height: 18%; bottom: 25%; animation-delay: -5s; opacity: 0.5; }
-@keyframes home-bob {
-  50% {
-    transform: translateY(-1.2%);
-  }
-}
 [data-motion="off"] .home-grid,
-[data-motion="off"] .home-piece,
 [data-motion="off"] .home-sky::after {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .home-grid,
-  .home-piece,
   .home-sky::after {
     animation: none;
   }
@@ -4341,6 +4317,7 @@ input[type="range"],
 }
 .op-side button {
   flex: 1;
+  white-space: nowrap;
 }
 .op-group {
   margin: 12px 10px 4px;
@@ -4681,4 +4658,33 @@ input[type="range"],
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--text);
+}
+
+.op-tree-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 6px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-1);
+}
+
+.op-side {
+  margin: 0 4px 8px;
+  display: flex;
+}
+.op-side button {
+  flex: 1;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.op-side em {
+  font-style: normal;
+  font-size: 11px;
+  opacity: 0.6;
 }

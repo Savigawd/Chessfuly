@@ -11,8 +11,10 @@ games in progress on online platforms.
 
 ![Live analysis of Kasparov–Topalov, 1999, with engine arrows matched to their lines](docs/screenshots/analysis.png)
 
-| Game review | Games library |
+| Main menu | Openings |
 | --- | --- |
+| ![Chessfuly title screen with the logo and four mode tiles over a neon board floor](docs/screenshots/home.png) | ![Openings browsed by first move with the Black filter and the Najdorf Variation](docs/screenshots/openings.png) |
+| **Game review** | **Games library** |
 | ![Game review with accuracy, move badges and an explanation of 24…cxd4](docs/screenshots/review.png) | ![Library showing the Game of the Century at 17…Be6](docs/screenshots/library.png) |
 | **Position editor** | **Appearance settings** |
 | ![Position editor with live validation and FEN](docs/screenshots/editor.png) | ![Board themes, piece sets and arrow colours with a live preview](docs/screenshots/settings.png) |
@@ -33,10 +35,11 @@ games in progress on online platforms.
   - Plain explanations, critical moments, and "retry the mistake" practice.
   - See [docs/REVIEW.md](docs/REVIEW.md).
 - **Openings**: all 3,865 named lines of lichess-org/chess-openings in 141 families,
-  browsed by first move and reply, with search, a practice trainer, famous library games
-  and live Lichess masters statistics.
-- **Library**: 34 verified historical games in seven collections, with search, player and
-  opening filters. See [docs/LIBRARY.md](docs/LIBRARY.md).
+  browsed by first move and reply with a White/Black filter and folding variations, plus
+  search, a practice trainer, library games and live Lichess masters statistics.
+- **Library**: 443 verified games: 34 hand-picked historical games in seven collections,
+  plus the top-rated master games of every opening family, with search, player and opening
+  filters. See [docs/LIBRARY.md](docs/LIBRARY.md).
 - **Databases** (SQLite):
   - Fast bulk PGN import and a position index.
   - Opening explorer, favourites and collections.
@@ -54,8 +57,8 @@ games in progress on online platforms.
   - Shaded 3D-style arrows.
   - Coordinate, legal-move, last-move, arrow, evaluation-bar and animation settings, with a
     live preview.
-- **Sound**: synthesised move, capture, check, castle and promotion sounds, in six sets
-  (Classic, Deep wood, Felt, Marble, Arcade, Minimal), with a volume control.
+- **Sound**: synthesised move, capture, check, castle and promotion sounds, in eight sets
+  (Classic, Deep wood, Felt, Marble, Gentle, Calm, Arcade, Minimal), with a volume control.
 
 ## Building
 

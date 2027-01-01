@@ -1,8 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Move } from "../chess/core";
 import { LIBRARY, displayName, libraryPgn, replay, year } from "../library";
-import { lineText, loadCatalogue, openingRequest, tailText, matches, replayLine, type OpeningFamily, type OpeningLine } from "../openings/data";
-import { fetchMasters, fetchMastersPgn, type MastersResult } from "../openings/masters";
+import {
+  lineText,
+  loadCatalogue,
+  openingRequest,
+  tailText,
+  matches,
+  replayLine,
+  type OpeningFamily,
+  type OpeningLine,
+} from "../openings/data";
+import {
+  fetchMasters,
+  fetchMastersPgn,
+  type MastersResult,
+} from "../openings/masters";
 import { openPgnText } from "../actions";
 import { useApp } from "../state/store";
 import { Board } from "./Board";
@@ -34,7 +47,10 @@ const FIRST_MOVES = [
 ] as const;
 type First = (typeof FIRST_MOVES)[number]["id"];
 
-const firstOf = (f: OpeningFamily): First => (["e4", "d4", "c4", "Nf3"].includes(f.main.sans[0]) ? (f.main.sans[0] as First) : "other");
+const firstOf = (f: OpeningFamily): First =>
+  ["e4", "d4", "c4", "Nf3"].includes(f.main.sans[0])
+    ? (f.main.sans[0] as First)
+    : "other";
 
 interface Group {
   key: string;
@@ -48,16 +64,20 @@ function groupsFor(families: OpeningFamily[], first: First): Group[] {
   const m = new Map<string, Group>();
   for (const f of families) {
     if (firstOf(f) !== first) continue;
-    const key = first === "other" ? f.main.sans[0] : f.main.sans[1] ?? "";
-    const label = first === "other" ? `1.${key}` : key ? `1…${key}` : "White's set-ups";
+    const key = first === "other" ? f.main.sans[0] : (f.main.sans[1] ?? "");
+    const label =
+      first === "other" ? `1.${key}` : key ? `1…${key}` : "White's set-ups";
     const g = m.get(key) ?? { key, label, families: [], lines: 0 };
     g.families.push(f);
     g.lines += f.lines.length;
     m.set(key, g);
   }
   const out = [...m.values()];
-  for (const g of out) g.families.sort((a, b) => b.lines.length - a.lines.length);
-  return out.sort((a, b) => (a.key === "" ? 1 : b.key === "" ? -1 : b.lines - a.lines));
+  for (const g of out)
+    g.families.sort((a, b) => b.lines.length - a.lines.length);
+  return out.sort((a, b) =>
+    a.key === "" ? 1 : b.key === "" ? -1 : b.lines - a.lines,
+  );
 }
 
 export function OpeningsView() {
@@ -65,6 +85,7 @@ export function OpeningsView() {
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [first, setFirst] = useState<First>("e4");
+  const [side, setSide] = useState<"all" | "w" | "b">("all");
   const [familyName, setFamilyName] = useState("Sicilian Defense");
   const [lineId, setLineId] = useState<number | null>(null);
   const [tab, setTab] = useState<"lines" | "games">("lines");
@@ -86,14 +107,28 @@ export function OpeningsView() {
   }, []);
 
   const q = query.trim().toLowerCase();
-  const shown = useMemo(() => (families ?? []).filter((f) => matches(f, q)), [families, q]);
-  const groups = useMemo(() => groupsFor(families ?? [], first), [families, first]);
+  const bySide = useMemo(
+    () => (families ?? []).filter((f) => side === "all" || f.side === side),
+    [families, side],
+  );
+  const shown = useMemo(() => bySide.filter((f) => matches(f, q)), [bySide, q]);
+  const groups = useMemo(() => groupsFor(bySide, first), [bySide, first]);
+  const sideCount = (sd: "w" | "b") =>
+    (families ?? []).filter(
+      (f) => f.side === sd && (q ? matches(f, q) : firstOf(f) === first),
+    ).length;
   // Typing a search jumps to its best match once the typing pauses.
   useEffect(() => {
     if (!q || !shown.length) return;
     const t = window.setTimeout(() => {
       const f = shown[0];
-      const hit = f.name.toLowerCase().includes(q) || f.ecos.some((e) => e.toLowerCase() === q) ? f.lines.find((l) => l.eco.toLowerCase() === q) ?? f.main : f.lines.filter((l) => l.name.toLowerCase().includes(q)).sort((a, b) => a.sans.length - b.sans.length)[0];
+      const hit =
+        f.name.toLowerCase().includes(q) ||
+        f.ecos.some((e) => e.toLowerCase() === q)
+          ? (f.lines.find((l) => l.eco.toLowerCase() === q) ?? f.main)
+          : f.lines
+              .filter((l) => l.name.toLowerCase().includes(q))
+              .sort((a, b) => a.sans.length - b.sans.length)[0];
       setFamilyName(f.name);
       setLineId(hit?.id ?? null);
     }, 300);
@@ -103,21 +138,55 @@ export function OpeningsView() {
   const family = families?.find((f) => f.name === familyName) ?? shown[0];
   const line = family?.lines.find((l) => l.id === lineId) ?? family?.main;
 
-  if (error) return <div className="workspace"><div className="empty-hint">Could not load the openings: {error}</div></div>;
-  if (!families || !family || !line) return <div className="workspace"><div className="empty-hint">Loading openings…</div></div>;
+  if (error)
+    return (
+      <div className="workspace">
+        <div className="empty-hint">Could not load the openings: {error}</div>
+      </div>
+    );
+  if (!families || !family || !line)
+    return (
+      <div className="workspace">
+        <div className="empty-hint">Loading openings…</div>
+      </div>
+    );
 
   const total = families.reduce((n, f) => n + f.lines.length, 0);
   const pick = (f: OpeningFamily) => {
     setFamilyName(f.name);
-    const hit = q && !f.name.toLowerCase().includes(q) ? f.lines.filter((l) => l.name.toLowerCase().includes(q)).sort((a, b) => a.sans.length - b.sans.length)[0] : undefined;
+    const hit =
+      q && !f.name.toLowerCase().includes(q)
+        ? f.lines
+            .filter((l) => l.name.toLowerCase().includes(q))
+            .sort((a, b) => a.sans.length - b.sans.length)[0]
+        : undefined;
     setLineId(hit ? hit.id : null);
   };
   const famButton = (f: OpeningFamily) => (
-    <button key={f.name} className={"lib-col op-fam" + (f.name === family.name ? " on" : "")} onClick={() => pick(f)}>
-      <span className={"side-dot " + f.side} title={f.side === "w" ? "Played by White" : "Played by Black"} />
+    <button
+      key={f.name}
+      className={"lib-col op-fam" + (f.name === family.name ? " on" : "")}
+      onClick={() => pick(f)}
+    >
+      <span
+        className={"side-dot " + f.side}
+        title={f.side === "w" ? "Played by White" : "Played by Black"}
+      />
       <span>{f.name}</span>
       <em>{f.lines.length}</em>
     </button>
+  );
+
+  const sideFilter = (
+    <div className="segmented op-side" role="radiogroup" aria-label="Openings for">
+      {(["all", "w", "b"] as const).map((v) => (
+        <button key={v} role="radio" aria-checked={side === v} className={side === v ? "on" : ""} onClick={() => setSide(v)} title={v === "w" ? "Openings White chooses" : v === "b" ? "Defences Black chooses" : "White and Black openings"}>
+          {v !== "all" && <span className={"side-dot " + v} />}
+          {v === "all" ? "All" : v === "w" ? "White" : "Black"}
+          {v !== "all" && <em>{sideCount(v)}</em>}
+        </button>
+      ))}
+    </div>
   );
 
   return (
@@ -125,30 +194,53 @@ export function OpeningsView() {
       <nav className="lib-nav op-nav" aria-label="Openings">
         <h1 className="ws-title">Openings</h1>
         <p className="lib-sub">
-          {total.toLocaleString()} named lines in {families.length} families. Pick a first move, then a reply.
+          {total.toLocaleString()} named lines in {families.length} families.
+          Pick a first move, then a reply.
         </p>
         <div className="search op-search">
           <Icon name="search" size={15} />
-          <input className="input" placeholder="Name, variation or ECO (B90)" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search openings" />
+          <input
+            className="input"
+            placeholder="Name, variation or ECO (B90)"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search openings"
+          />
         </div>
         {q ? (
           <>
             <div className="eyebrow op-group">
               {shown.length} {shown.length === 1 ? "match" : "matches"}
             </div>
+            {sideFilter}
             {shown.map(famButton)}
-            {!shown.length && <div className="empty-hint">No opening matches “{query}”.</div>}
+            {!shown.length && (
+              <div className="empty-hint">No opening matches “{query}”.</div>
+            )}
           </>
         ) : (
           <>
             <div className="op-first" role="tablist" aria-label="First move">
               {FIRST_MOVES.map((m) => (
-                <button key={m.id} role="tab" aria-selected={first === m.id} className={"op-first-btn" + (first === m.id ? " on" : "")} onClick={() => setFirst(m.id)}>
+                <button
+                  key={m.id}
+                  role="tab"
+                  aria-selected={first === m.id}
+                  className={"op-first-btn" + (first === m.id ? " on" : "")}
+                  onClick={() => setFirst(m.id)}
+                >
                   <b className="mono">{m.label}</b>
                   <span>{m.name}</span>
                 </button>
               ))}
             </div>
+            {sideFilter}
+            {!groups.length && (
+              <div className="empty-hint">
+                No {side === "w" ? "White" : "Black"} openings after this first
+                move.
+              </div>
+            )}
             {groups.map((g) => (
               <div key={g.key} className="op-reply">
                 <div className="op-reply-head">
@@ -161,18 +253,29 @@ export function OpeningsView() {
           </>
         )}
       </nav>
-      <LineWorkspace key={line.id} f={family} line={line} onSelect={setLineId} tab={tab} setTab={setTab} query={q} />
+      <LineWorkspace
+        key={line.id}
+        f={family}
+        line={line}
+        onSelect={setLineId}
+        tab={tab}
+        setTab={setTab}
+        query={q}
+      />
     </div>
   );
 }
 
 function FamilyHeader({ f }: { f: OpeningFamily }) {
-  const ecoRange = f.ecos.length > 1 ? `${f.ecos[0]}–${f.ecos[f.ecos.length - 1]}` : f.ecos[0];
+  const ecoRange =
+    f.ecos.length > 1 ? `${f.ecos[0]}–${f.ecos[f.ecos.length - 1]}` : f.ecos[0];
   return (
     <header className="op-head">
       <div className="op-head-row">
         <h2>{f.name}</h2>
-        <span className={"op-badge " + f.side}>{f.side === "w" ? "White's opening" : "Black's defence"}</span>
+        <span className={"op-badge " + f.side}>
+          {f.side === "w" ? "White's opening" : "Black's defence"}
+        </span>
         <span className="op-badge">{ecoRange}</span>
         <span className="op-badge">{f.lines.length} lines</span>
       </div>
@@ -182,7 +285,17 @@ function FamilyHeader({ f }: { f: OpeningFamily }) {
   );
 }
 
-function VariationTree({ f, selected, onSelect, query }: { f: OpeningFamily; selected: number; onSelect: (id: number) => void; query: string }) {
+function VariationTree({
+  f,
+  selected,
+  onSelect,
+  query,
+}: {
+  f: OpeningFamily;
+  selected: number;
+  onSelect: (id: number) => void;
+  query: string;
+}) {
   const groups = useMemo(() => {
     const m = new Map<string, OpeningLine[]>();
     for (const l of f.lines) {
@@ -193,32 +306,83 @@ function VariationTree({ f, selected, onSelect, query }: { f: OpeningFamily; sel
     }
     return [...m];
   }, [f]);
-  const [open, setOpen] = useState<Set<string>>(new Set());
-  const selectedGroup = f.lines.find((l) => l.id === selected)?.variation || "Main line";
+  const selectedGroup =
+    f.lines.find((l) => l.id === selected)?.variation || "Main line";
+  const [open, setOpen] = useState<Set<string>>(() => new Set([selectedGroup]));
+  const toggle = (name: string) =>
+    setOpen((s) => {
+      const n = new Set(s);
+      if (n.has(name)) n.delete(name);
+      else n.add(name);
+      return n;
+    });
+  // Selecting a line (from the board, search or the list) opens its group; the user can still fold it.
+  useEffect(
+    () =>
+      setOpen((s) =>
+        s.has(selectedGroup) ? s : new Set(s).add(selectedGroup),
+      ),
+    [selectedGroup],
+  );
   const sel = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     sel.current?.scrollIntoView({ block: "nearest" });
   }, [selected]);
+  const anyOpen = groups.some(
+    ([name, lines]) => lines.length > 1 && open.has(name),
+  );
 
   return (
-    <div className="lib-list op-tree" role="tree" aria-label={`${f.name} variations`}>
+    <div
+      className="lib-list op-tree"
+      role="tree"
+      aria-label={`${f.name} variations`}
+    >
+      {groups.length > 1 && (
+        <div className="op-tree-bar">
+          <span className="muted small">{groups.length} variations</span>
+          <button
+            className="link-btn small"
+            onClick={() =>
+              setOpen(anyOpen ? new Set() : new Set(groups.map(([n]) => n)))
+            }
+          >
+            {anyOpen ? "Collapse all" : "Expand all"}
+          </button>
+        </div>
+      )}
       {groups.map(([name, lines]) => {
-        const hit = query && lines.some((l) => l.name.toLowerCase().includes(query));
-        const expanded = open.has(name) || name === selectedGroup || !!hit || groups.length === 1;
+        const hit =
+          query && lines.some((l) => l.name.toLowerCase().includes(query));
+        const expanded = open.has(name) || !!hit || groups.length === 1;
         const head = lines[0];
         return (
-          <div key={name} className={"op-group-box" + (expanded ? " open" : "")} role="treeitem" aria-expanded={expanded}>
+          <div
+            key={name}
+            className={"op-group-box" + (expanded ? " open" : "")}
+            role="treeitem"
+            aria-expanded={expanded}
+          >
             <button
               className={"op-var" + (head.id === selected ? " on" : "")}
               ref={head.id === selected ? sel : undefined}
               onClick={() => {
-                onSelect(head.id);
-                setOpen((s) => new Set(s).add(name));
+                // A second click on the selected, open group folds it away.
+                if (head.id === selected && expanded && lines.length > 1)
+                  toggle(name);
+                else {
+                  onSelect(head.id);
+                  setOpen((s) => new Set(s).add(name));
+                }
               }}
             >
               <span className="op-eco mono">{head.eco}</span>
               <span className="op-var-name">{name}</span>
-              <span className="op-var-moves mono muted">{head.id === f.main.id ? lineText(head.sans) : tailText(head.sans, f.main.sans)}</span>
+              <span className="op-var-moves mono muted">
+                {head.id === f.main.id
+                  ? lineText(head.sans)
+                  : tailText(head.sans, f.main.sans)}
+              </span>
               {lines.length > 1 && (
                 <span
                   className="op-toggle"
@@ -226,12 +390,7 @@ function VariationTree({ f, selected, onSelect, query }: { f: OpeningFamily; sel
                   aria-label={expanded ? "Collapse" : "Expand"}
                   onClick={(e) => {
                     e.stopPropagation();
-                    setOpen((s) => {
-                      const n = new Set(s);
-                      if (n.has(name)) n.delete(name);
-                      else n.add(name);
-                      return n;
-                    });
+                    toggle(name);
                   }}
                 >
                   {lines.length - 1}
@@ -241,10 +400,19 @@ function VariationTree({ f, selected, onSelect, query }: { f: OpeningFamily; sel
             </button>
             {expanded &&
               lines.slice(1).map((l) => (
-                <button key={l.id} ref={l.id === selected ? sel : undefined} className={"op-sub" + (l.id === selected ? " on" : "")} onClick={() => onSelect(l.id)}>
+                <button
+                  key={l.id}
+                  ref={l.id === selected ? sel : undefined}
+                  className={"op-sub" + (l.id === selected ? " on" : "")}
+                  onClick={() => onSelect(l.id)}
+                >
                   <span className="op-eco mono">{l.eco}</span>
-                  <span className="op-var-name">{l.sub || l.variation || l.name}</span>
-                  <span className="op-var-moves mono muted">{tailText(l.sans, head.sans)}</span>
+                  <span className="op-var-name">
+                    {l.sub || l.variation || l.name}
+                  </span>
+                  <span className="op-var-moves mono muted">
+                    {tailText(l.sans, head.sans)}
+                  </span>
                 </button>
               ))}
           </div>
@@ -254,7 +422,21 @@ function VariationTree({ f, selected, onSelect, query }: { f: OpeningFamily; sel
   );
 }
 
-function LineWorkspace({ f, line, onSelect, tab, setTab, query }: { f: OpeningFamily; line: OpeningLine; onSelect: (id: number) => void; tab: "lines" | "games"; setTab: (t: "lines" | "games") => void; query: string }) {
+function LineWorkspace({
+  f,
+  line,
+  onSelect,
+  tab,
+  setTab,
+  query,
+}: {
+  f: OpeningFamily;
+  line: OpeningLine;
+  onSelect: (id: number) => void;
+  tab: "lines" | "games";
+  setTab: (t: "lines" | "games") => void;
+  query: string;
+}) {
   const { positions, moves } = useMemo(() => replayLine(line.sans), [line]);
   const end = positions.length - 1;
   const [ply, setPly] = useState(end);
@@ -273,14 +455,26 @@ function LineWorkspace({ f, line, onSelect, tab, setTab, query }: { f: OpeningFa
     return () => window.clearTimeout(t);
   }, [training, ply, end, pos, you]);
   useEffect(() => {
-    if (training && ply === end) toast(misses ? `Line complete, with ${misses} wrong ${misses === 1 ? "try" : "tries"}.` : "Line complete, no mistakes!", "success");
+    if (training && ply === end)
+      toast(
+        misses
+          ? `Line complete, with ${misses} wrong ${misses === 1 ? "try" : "tries"}.`
+          : "Line complete, no mistakes!",
+        "success",
+      );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [training, ply === end]);
   // Arrow keys step through the line.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (training || (e.target as HTMLElement).matches("input, textarea, select")) return;
-      const step = { ArrowLeft: -1, ArrowRight: 1, Home: -999, End: 999 }[e.key];
+      if (
+        training ||
+        (e.target as HTMLElement).matches("input, textarea, select")
+      )
+        return;
+      const step = { ArrowLeft: -1, ArrowRight: 1, Home: -999, End: 999 }[
+        e.key
+      ];
       if (!step) return;
       e.preventDefault();
       setPly((p) => Math.max(0, Math.min(end, p + step)));
@@ -297,7 +491,12 @@ function LineWorkspace({ f, line, onSelect, tab, setTab, query }: { f: OpeningFa
   };
   const onMove = (m: Move) => {
     const want = moves[ply];
-    if (want && m.from === want.from && m.to === want.to && (m.promotion ?? null) === (want.promotion ?? null)) {
+    if (
+      want &&
+      m.from === want.from &&
+      m.to === want.to &&
+      (m.promotion ?? null) === (want.promotion ?? null)
+    ) {
       setHint(false);
       setPly(ply + 1);
     } else {
@@ -326,36 +525,83 @@ function LineWorkspace({ f, line, onSelect, tab, setTab, query }: { f: OpeningFa
             lastMove={last ? { from: last.from, to: last.to } : null}
             movable={canMove ? you : null}
             onMove={onMove}
-            marks={hint && canMove ? [{ sq: moves[ply].from, color: "rgba(124, 92, 255, 0.55)" }] : []}
+            marks={
+              hint && canMove
+                ? [{ sq: moves[ply].from, color: "rgba(124, 92, 255, 0.55)" }]
+                : []
+            }
           />
         </div>
         <div className="op-controls">
-          <button className="icon-btn" onClick={() => setPly(0)} disabled={training || ply === 0} aria-label="Start" title="Start (Home)">
+          <button
+            className="icon-btn"
+            onClick={() => setPly(0)}
+            disabled={training || ply === 0}
+            aria-label="Start"
+            title="Start (Home)"
+          >
             <Icon name="start" size={17} />
           </button>
-          <button className="icon-btn" onClick={() => setPly(Math.max(0, ply - 1))} disabled={training || ply === 0} aria-label="Previous move" title="Previous (←)">
+          <button
+            className="icon-btn"
+            onClick={() => setPly(Math.max(0, ply - 1))}
+            disabled={training || ply === 0}
+            aria-label="Previous move"
+            title="Previous (←)"
+          >
             <Icon name="back" size={17} />
           </button>
           <div className="op-moves" aria-label="Moves of the line">
             {line.sans.map((s, i) => (
-              <button key={i} className={"op-ply" + (i + 1 === ply ? " on" : "") + (i + 1 > ply && training ? " hidden" : "")} onClick={() => !training && setPly(i + 1)} disabled={training}>
+              <button
+                key={i}
+                className={
+                  "op-ply" +
+                  (i + 1 === ply ? " on" : "") +
+                  (i + 1 > ply && training ? " hidden" : "")
+                }
+                onClick={() => !training && setPly(i + 1)}
+                disabled={training}
+              >
                 {i % 2 === 0 && <em>{i / 2 + 1}.</em>}
                 {i + 1 > ply && training ? "?" : s}
               </button>
             ))}
           </div>
-          <button className="icon-btn" onClick={() => setPly(Math.min(end, ply + 1))} disabled={training || ply === end} aria-label="Next move" title="Next (→)">
+          <button
+            className="icon-btn"
+            onClick={() => setPly(Math.min(end, ply + 1))}
+            disabled={training || ply === end}
+            aria-label="Next move"
+            title="Next (→)"
+          >
             <Icon name="forward" size={17} />
           </button>
-          <button className="icon-btn" onClick={() => setPly(end)} disabled={training || ply === end} aria-label="End" title="End">
+          <button
+            className="icon-btn"
+            onClick={() => setPly(end)}
+            disabled={training || ply === end}
+            aria-label="End"
+            title="End"
+          >
             <Icon name="end" size={17} />
           </button>
         </div>
         <div className="btn-row op-actions">
           {training ? (
             <>
-              <span className="muted small op-train-note">{canMove ? "Your move: play the next move of the line." : ply === end ? "Done. Restart to drill it again." : "Opponent to move…"}</span>
-              <button className="btn" onClick={() => setHint(true)} disabled={!canMove}>
+              <span className="muted small op-train-note">
+                {canMove
+                  ? "Your move: play the next move of the line."
+                  : ply === end
+                    ? "Done. Restart to drill it again."
+                    : "Opponent to move…"}
+              </span>
+              <button
+                className="btn"
+                onClick={() => setHint(true)}
+                disabled={!canMove}
+              >
                 <Icon name="bulb" size={16} /> Hint
               </button>
               <button className="btn" onClick={startTraining}>
@@ -367,8 +613,13 @@ function LineWorkspace({ f, line, onSelect, tab, setTab, query }: { f: OpeningFa
             </>
           ) : (
             <>
-              <button className="btn primary" onClick={startTraining} title={`Play ${you === "w" ? "White" : "Black"}'s moves of this line from memory`}>
-                <Icon name="target" size={16} /> Practice as {you === "w" ? "White" : "Black"}
+              <button
+                className="btn primary"
+                onClick={startTraining}
+                title={`Play ${you === "w" ? "White" : "Black"}'s moves of this line from memory`}
+              >
+                <Icon name="target" size={16} /> Practice as{" "}
+                {you === "w" ? "White" : "Black"}
               </button>
               <button className="btn" onClick={openInAnalysis}>
                 <Icon name="board" size={16} /> Analyze
@@ -381,20 +632,37 @@ function LineWorkspace({ f, line, onSelect, tab, setTab, query }: { f: OpeningFa
       <aside className="op-panel" aria-label={f.name}>
         <FamilyHeader f={f} />
         <div className="inspector-tabs op-tabs" role="tablist">
-          <button role="tab" aria-selected={tab === "lines"} className={"insp-tab" + (tab === "lines" ? " on" : "")} onClick={() => setTab("lines")}>
+          <button
+            role="tab"
+            aria-selected={tab === "lines"}
+            className={"insp-tab" + (tab === "lines" ? " on" : "")}
+            onClick={() => setTab("lines")}
+          >
             Variations <em className="op-count">{f.lines.length}</em>
           </button>
-          <button role="tab" aria-selected={tab === "games"} className={"insp-tab" + (tab === "games" ? " on" : "")} onClick={() => setTab("games")}>
+          <button
+            role="tab"
+            aria-selected={tab === "games"}
+            className={"insp-tab" + (tab === "games" ? " on" : "")}
+            onClick={() => setTab("games")}
+          >
             Master games
           </button>
         </div>
         <div className="op-panel-body">
           {tab === "lines" ? (
-            <VariationTree f={f} selected={line.id} onSelect={onSelect} query={query} />
+            <VariationTree
+              f={f}
+              selected={line.id}
+              onSelect={onSelect}
+              query={query}
+            />
           ) : (
             <>
               <LibraryGames posKey={pos.key()} />
-              <Masters ucis={moves.slice(0, ply).map((m) => positions[0].toUci(m))} />
+              <Masters
+                ucis={moves.slice(0, ply).map((m) => positions[0].toUci(m))}
+              />
             </>
           )}
         </div>
@@ -403,33 +671,68 @@ function LineWorkspace({ f, line, onSelect, tab, setTab, query }: { f: OpeningFa
   );
 }
 
+const SHOW_GAMES = 8;
+const avgElo = (g: (typeof LIBRARY)[number]) => (Number(g.whiteElo) || 0) + (Number(g.blackElo) || 0);
+
 function LibraryGames({ posKey }: { posKey: string }) {
-  const ids = libraryGamesAt(posKey);
-  if (!ids.length) return null;
+  const [all, setAll] = useState(false);
+  const matched = useMemo(
+    () =>
+      libraryGamesAt(posKey)
+        .map((id) => LIBRARY.find((x) => x.id === id)!)
+        // Hand-picked famous games first, then the strongest master games.
+        .sort((a, b) => Number(a.collections.includes("openings")) - Number(b.collections.includes("openings")) || avgElo(b) - avgElo(a)),
+    [posKey],
+  );
+  useEffect(() => setAll(false), [posKey]);
+  if (!matched.length) return null;
+  const ids = (all ? matched : matched.slice(0, SHOW_GAMES)).map((g) => g.id);
   return (
     <section className="op-section">
-      <div className="eyebrow">Famous games from the library</div>
+      <div className="eyebrow">Games from the library · {matched.length}</div>
       {ids.map((id) => {
         const g = LIBRARY.find((x) => x.id === id)!;
         return (
-          <button key={id} className="op-game" onClick={() => openPgnText(libraryPgn(g), g.title)} title="Open in analysis">
+          <button
+            key={id}
+            className="op-game"
+            onClick={() => openPgnText(libraryPgn(g), g.title)}
+            title="Open in analysis"
+          >
             <span className="op-game-main">
               <b>{g.title}</b>
               <span className="muted">
-                {displayName(g.white)} – {displayName(g.black)} · {year(g) || "—"}
+                {displayName(g.white)} – {displayName(g.black)} ·{" "}
+                {year(g) || "—"}
               </span>
             </span>
-            <span className={"result-pill r-" + (g.result === "1-0" ? "w" : g.result === "0-1" ? "b" : "d")}>{g.result === "1/2-1/2" ? "½–½" : g.result.replace("-", "–")}</span>
+            <span
+              className={
+                "result-pill r-" +
+                (g.result === "1-0" ? "w" : g.result === "0-1" ? "b" : "d")
+              }
+            >
+              {g.result === "1/2-1/2" ? "½–½" : g.result.replace("-", "–")}
+            </span>
           </button>
         );
       })}
+      {matched.length > SHOW_GAMES && (
+        <button className="link-btn small op-more" onClick={() => setAll(!all)}>
+          {all ? "Show fewer" : `Show all ${matched.length} games`}
+        </button>
+      )}
     </section>
   );
 }
 
 function Masters({ ucis }: { ucis: string[] }) {
   const key = ucis.join(",");
-  const [res, setRes] = useState<{ key: string; data?: MastersResult; error?: string } | null>(null);
+  const [res, setRes] = useState<{
+    key: string;
+    data?: MastersResult;
+    error?: string;
+  } | null>(null);
   const [opening, setOpening] = useState("");
   const toast = useApp((s) => s.toast);
   useEffect(() => {
@@ -452,10 +755,19 @@ function Masters({ ucis }: { ucis: string[] }) {
   const bar = (w: number, d: number, b: number) => {
     const t = w + d + b;
     return (
-      <span className="op-wdl" title={`White ${pct(w, t)}% · Draw ${pct(d, t)}% · Black ${pct(b, t)}%`}>
-        <i className="w" style={{ width: `${pct(w, t)}%` }}>{pct(w, t) >= 14 ? pct(w, t) + "%" : ""}</i>
-        <i className="d" style={{ width: `${pct(d, t)}%` }}>{pct(d, t) >= 14 ? pct(d, t) + "%" : ""}</i>
-        <i className="b" style={{ width: `${pct(b, t)}%` }}>{pct(b, t) >= 14 ? pct(b, t) + "%" : ""}</i>
+      <span
+        className="op-wdl"
+        title={`White ${pct(w, t)}% · Draw ${pct(d, t)}% · Black ${pct(b, t)}%`}
+      >
+        <i className="w" style={{ width: `${pct(w, t)}%` }}>
+          {pct(w, t) >= 14 ? pct(w, t) + "%" : ""}
+        </i>
+        <i className="d" style={{ width: `${pct(d, t)}%` }}>
+          {pct(d, t) >= 14 ? pct(d, t) + "%" : ""}
+        </i>
+        <i className="b" style={{ width: `${pct(b, t)}%` }}>
+          {pct(b, t) >= 14 ? pct(b, t) + "%" : ""}
+        </i>
       </span>
     );
   };
@@ -463,15 +775,21 @@ function Masters({ ucis }: { ucis: string[] }) {
   return (
     <section className="op-section">
       <div className="eyebrow">
-        Masters database <span className="muted">· Lichess, over-the-board games</span>
+        Masters database{" "}
+        <span className="muted">· Lichess, over-the-board games</span>
       </div>
       {err && <p className="muted small">{err}</p>}
       {!data && !err && <p className="muted small">Loading master games…</p>}
-      {data && total === 0 && <p className="muted small">No master games reached this exact position.</p>}
+      {data && total === 0 && (
+        <p className="muted small">
+          No master games reached this exact position.
+        </p>
+      )}
       {data && total > 0 && (
         <>
           <div className="op-total">
-            <span className="mono">{total.toLocaleString()}</span> games {bar(data.white, data.draws, data.black)}
+            <span className="mono">{total.toLocaleString()}</span> games{" "}
+            {bar(data.white, data.draws, data.black)}
           </div>
           <div className="op-mm">
             {data.moves.map((m) => {
@@ -487,7 +805,9 @@ function Masters({ ucis }: { ucis: string[] }) {
           </div>
           {data.topGames.length > 0 && (
             <>
-              <div className="eyebrow op-sub-eyebrow">Top games through this position</div>
+              <div className="eyebrow op-sub-eyebrow">
+                Top games through this position
+              </div>
               {data.topGames.map((g) => (
                 <button
                   key={g.id}
@@ -497,7 +817,10 @@ function Masters({ ucis }: { ucis: string[] }) {
                   onClick={async () => {
                     setOpening(g.id);
                     try {
-                      openPgnText(await fetchMastersPgn(g.id), `${g.white.name} – ${g.black.name}`);
+                      openPgnText(
+                        await fetchMastersPgn(g.id),
+                        `${g.white.name} – ${g.black.name}`,
+                      );
                     } catch (e) {
                       toast((e as Error).message, "error");
                     } finally {
@@ -507,11 +830,29 @@ function Masters({ ucis }: { ucis: string[] }) {
                 >
                   <span className="op-game-main">
                     <b>
-                      {g.white.name} <span className="muted">{g.white.rating}</span> – {g.black.name} <span className="muted">{g.black.rating}</span>
+                      {g.white.name}{" "}
+                      <span className="muted">{g.white.rating}</span> –{" "}
+                      {g.black.name}{" "}
+                      <span className="muted">{g.black.rating}</span>
                     </b>
                     <span className="muted">{g.year}</span>
                   </span>
-                  <span className={"result-pill r-" + (g.winner === "white" ? "w" : g.winner === "black" ? "b" : "d")}>{g.winner === "white" ? "1–0" : g.winner === "black" ? "0–1" : "½–½"}</span>
+                  <span
+                    className={
+                      "result-pill r-" +
+                      (g.winner === "white"
+                        ? "w"
+                        : g.winner === "black"
+                          ? "b"
+                          : "d")
+                    }
+                  >
+                    {g.winner === "white"
+                      ? "1–0"
+                      : g.winner === "black"
+                        ? "0–1"
+                        : "½–½"}
+                  </span>
                 </button>
               ))}
             </>

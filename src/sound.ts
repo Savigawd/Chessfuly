@@ -35,6 +35,10 @@ interface Voice {
   /** Tonal partials for chimes (check, promotion, game end) and the arcade set. */
   bells?: { at: number; f: number; decay: number; amp: number; wave?: Wave }[];
   length: number;
+  /** Attack of each resonance in seconds; longer is softer (default 0.6 ms). */
+  attack?: number;
+  /** Peak level relative to the other sets (default 1). */
+  level?: number;
 }
 
 /**
@@ -47,6 +51,10 @@ interface Material {
   click: { hp: number; amp: number; len: number };
   /** Chime colour: a marimba-like mallet, a glassy ping, or a plain sine. */
   chime: "mallet" | "glass" | "sine";
+  /** Chime pitch factor (gentle sets sit an octave lower). */
+  chimePitch?: number;
+  attack?: number;
+  level?: number;
 }
 
 const MATERIALS: Record<Exclude<SoundPack, "arcade">, Material> = {
@@ -119,6 +127,42 @@ const MATERIALS: Record<Exclude<SoundPack, "arcade">, Material> = {
     click: { hp: 5000, amp: 1, len: 0.002 },
     chime: "glass",
   },
+  // A soft, low wooden tap with a rounded attack: easy on the ears.
+  gentle: {
+    place: [
+      { f: 140, decay: 0.03, amp: 0.8 },
+      { f: 310, decay: 0.024, amp: 1 },
+      { f: 640, decay: 0.012, amp: 0.3 },
+      { f: 1120, decay: 0.006, amp: 0.08 },
+    ],
+    strike: [
+      { f: 420, decay: 0.02, amp: 0.8 },
+      { f: 860, decay: 0.012, amp: 0.35 },
+      { f: 1500, decay: 0.006, amp: 0.1 },
+    ],
+    click: { hp: 700, amp: 0.05, len: 0.004 },
+    chime: "sine",
+    chimePitch: 0.5,
+    attack: 0.0025,
+    level: 0.75,
+  },
+  // The quietest set: a muffled thump, like a piece set down on a cloth.
+  calm: {
+    place: [
+      { f: 95, decay: 0.035, amp: 1 },
+      { f: 200, decay: 0.022, amp: 0.7 },
+      { f: 420, decay: 0.01, amp: 0.2 },
+    ],
+    strike: [
+      { f: 260, decay: 0.022, amp: 1 },
+      { f: 540, decay: 0.012, amp: 0.3 },
+    ],
+    click: { hp: 500, amp: 0.02, len: 0.004 },
+    chime: "sine",
+    chimePitch: 0.5,
+    attack: 0.004,
+    level: 0.6,
+  },
   // Quiet UI ticks for long study sessions.
   minimal: {
     place: [
@@ -139,6 +183,8 @@ export const SOUND_PACKS: [SoundPack, string][] = [
   ["deep", "Deep wood"],
   ["felt", "Felt"],
   ["marble", "Marble"],
+  ["gentle", "Gentle"],
+  ["calm", "Calm"],
   ["arcade", "Arcade"],
   ["minimal", "Minimal"],
 ];
@@ -151,7 +197,8 @@ const hit = (at: number, modes: Mode[], pitch: number, gain: number, click: Hit[
 });
 
 /** A chime note in the material's colour. */
-function chime(m: Material, at: number, f: number, decay: number, amp: number): NonNullable<Voice["bells"]> {
+function chime(m: Material, at: number, f0: number, decay: number, amp: number): NonNullable<Voice["bells"]> {
+  const f = f0 * (m.chimePitch ?? 1);
   if (m.chime === "mallet") return [{ at, f, decay, amp }, { at, f: f * 3.93, decay: decay * 0.25, amp: amp * 0.3 }];
   if (m.chime === "glass") return [{ at, f, decay, amp }, { at, f: f * 2.76, decay: decay * 0.5, amp: amp * 0.35 }];
   return [{ at, f, decay, amp }];
@@ -181,6 +228,10 @@ function arcade(kind: SoundKind): Voice {
 export function voiceFor(kind: SoundKind, pack: SoundPack): Voice {
   if (pack === "arcade") return arcade(kind);
   const m = MATERIALS[pack] ?? MATERIALS.classic;
+  return { attack: m.attack, level: m.level, ...materialVoice(kind, m) };
+}
+
+function materialVoice(kind: SoundKind, m: Material): Voice {
   const place = (at: number, pitch: number, gain: number) => hit(at, m.place, pitch, gain, m.click);
   switch (kind) {
     case "move":
@@ -219,7 +270,7 @@ export function renderSound(kind: SoundKind, pack: SoundPack, sampleRate: number
   const n = Math.ceil(v.length * sampleRate);
   const out = new Float32Array(n);
   const rand = rng(kind.length * 7919 + pack.length * 104729);
-  const attack = Math.max(1, Math.round(0.0006 * sampleRate));
+  const attack = Math.max(1, Math.round((v.attack ?? 0.0006) * sampleRate));
 
   for (const h of v.hits) {
     const start = Math.round(h.at * sampleRate);
@@ -270,7 +321,7 @@ export function renderSound(kind: SoundKind, pack: SoundPack, sampleRate: number
   // Normalise to a consistent peak, soft-clip, and fade the tail so nothing clicks at the end.
   let peak = 0;
   for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
-  const target = kind === "end" || kind === "error" ? 0.5 : kind === "capture" ? 0.9 : 0.8;
+  const target = (kind === "end" || kind === "error" ? 0.5 : kind === "capture" ? 0.9 : 0.8) * (v.level ?? 1);
   const g = peak > 0 ? target / peak : 0;
   const fade = Math.round(0.01 * sampleRate);
   for (let i = 0; i < n; i++) {

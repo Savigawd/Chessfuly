@@ -1,14 +1,13 @@
 import { useEffect, useRef } from "react";
 import { version } from "../../package.json";
 import { useApp, type Workspace } from "../state/store";
-import { pieceSet } from "./pieces";
 import { Icon } from "./Icon";
 import { SocialLinks } from "./Socials";
 
 const MODES: { id: Workspace; title: string; blurb: string; icon: string }[] = [
   { id: "analysis", title: "Analyze", blurb: "Stockfish analysis, game review and move-by-move accuracy", icon: "board" },
   { id: "openings", title: "Openings", blurb: "Every named opening and variation, with master games and a trainer", icon: "target" },
-  { id: "library", title: "Library", blurb: "Landmark games from the history of chess, checked move by move", icon: "library" },
+  { id: "library", title: "Library", blurb: "Famous games and master games in every opening, checked move by move", icon: "library" },
   { id: "games", title: "My Games", blurb: "Your database, PGN files and finished games from Lichess and Chess.com", icon: "database" },
 ];
 
@@ -88,10 +87,8 @@ export function HomeView() {
   );
 }
 
-/** Backdrop: a neon grid floor running to the horizon, with piece silhouettes standing on it. */
+/** Backdrop: a neon grid floor running to the horizon. */
 function Scene() {
-  const set = pieceSet("chessfuly");
-  const piece = (cls: string, role: "k" | "q" | "n" | "r" | "b" | "p") => <i className={"home-piece " + cls} style={{ backgroundImage: `url("${set.url("b", role)}")` }} />;
   return (
     <div className="home-scene" aria-hidden="true">
       <div className="home-sky" />
@@ -99,12 +96,6 @@ function Scene() {
         <div className="home-grid" />
       </div>
       <div className="home-horizon" />
-      {piece("pk", "k")}
-      {piece("pq", "q")}
-      {piece("pn", "n")}
-      {piece("pr", "r")}
-      {piece("pb", "b")}
-      {piece("pp", "p")}
     </div>
   );
 }

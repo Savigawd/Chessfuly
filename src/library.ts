@@ -1,5 +1,6 @@
 /**
- * Built-in game library. Game scores come from the Lichess masters database or
+ * Built-in game library: hand-picked historic games plus the top-rated master games of
+ * every opening family. Game scores come from the Lichess masters database or
  * from published scores on Wikipedia and were replayed and checked when the
  * data file was built (see docs/LIBRARY.md); `source` links to each one.
  * Descriptions are written for Chessfuly.
@@ -31,7 +32,7 @@ export interface LibraryGame {
   moves: string;
 }
 
-export type CollectionId = "worldchampionship" | "attacking" | "sacrifices" | "endgame" | "positional" | "historic" | "modern";
+export type CollectionId = "worldchampionship" | "attacking" | "sacrifices" | "endgame" | "positional" | "historic" | "modern" | "openings";
 
 export const COLLECTIONS: { id: CollectionId; name: string; blurb: string }[] = [
   { id: "worldchampionship", name: "World Championship", blurb: "Decisive and celebrated games from title matches, 1921–2021." },
@@ -41,6 +42,7 @@ export const COLLECTIONS: { id: CollectionId; name: string; blurb: string }[] = 
   { id: "positional", name: "Positional Masterpieces", blurb: "Squeezes, outposts and long-range planning." },
   { id: "historic", name: "Historic Games", blurb: "From the Immortal Game of 1851 to Deep Blue in 1997." },
   { id: "modern", name: "Modern Grandmaster Games", blurb: "Elite chess since the late 1990s." },
+  { id: "openings", name: "Games by Opening", blurb: "The top-rated games of every opening family in the Lichess masters database." },
 ];
 
 /** Players the library is organised around (matched by surname). */
